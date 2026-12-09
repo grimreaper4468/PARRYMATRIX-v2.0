@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asset map viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical control-room console for an IR analyst; terse, legible, nothing decorative
+   IDEA: a network operations wall map with a readout strip above it
+   PICTURE: the live graph itself, filling the centre of the screen
+   COLOUR and TYPE: steel panels, black case bar, white, alarm red; coverage green/amber/red/grey; Inter Tight + Inter
+   LAYOUT: black case bar, readout strip, controls | map | details + gap lists */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f3,#16191c);--card:light-dark(#ffffff,#1d2125);--panel:light-dark(#d5dbe0,#262b30);--line:light-dark(#c2c9cf,#353b41);
+--ink:light-dark(#0d0f11,#eef1f3);--muted:light-dark(#56616b,#98a4ae);--faint:light-dark(#c9d0d6,#3b4248);
+--red:#e8251a;--agent:#2e9e5b;--fwd:#d99a00;--dark:#e8251a;--conf:#8a949c;--sensor:#2f6fde}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{font-weight:600;font-size:13px;min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=text],input[type=search],textarea{width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:14px}
+:focus-visible{outline:2px solid var(--sensor);outline-offset:2px}
+.bar{background:#0d0f11;color:#fff;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 16px}
+.bar h1{font-size:19px;line-height:1.15}
+.bar .meta{color:#a9b3bc;font-size:12.5px}
+.bar .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.bar button{background:#22272c;color:#fff;border-color:#3a4148}
+.bar button.pri{background:var(--red);border-color:var(--red)}
+.tagS{display:inline-block;background:#fff;color:#0d0f11;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:8px;vertical-align:2px}
+.warn{background:var(--red);color:#fff;padding:6px 16px;font-size:13px}
+.warn:empty{display:none}
+.warn b{margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));background:var(--panel);border-bottom:1px solid var(--line)}
+.kpis button{all:unset;cursor:pointer;padding:8px 14px;border-right:1px solid var(--line);display:block}
+.kpis button:hover{background:color-mix(in srgb,var(--panel),var(--ink) 6%)}
+.kpis button:focus-visible{outline:2px solid var(--sensor);outline-offset:-2px}
+.kpis b{display:block;font:700 26px/1.1 "Inter Tight",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.kpis b.bad{color:var(--red)}
+.kpis span{font-size:12px;color:var(--muted)}
+.main{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr) 370px;min-height:520px}
+aside{background:var(--card);overflow:auto;padding:12px 14px}
+aside.l{border-right:1px solid var(--line)}
+aside.r{border-left:1px solid var(--line);padding:0}
+aside h3{font-size:12px;color:var(--muted);font-weight:600;margin:14px 0 6px;font-family:Inter,system-ui,sans-serif}
+aside h3:first-child{margin-top:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px;cursor:pointer}
+.chk input{width:16px;height:16px;margin:0}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.hint code{font-size:11.5px;background:var(--panel);padding:0 3px;border-radius:3px}
+.leg{display:grid;gap:4px;font-size:12.5px}
+.leg div{display:flex;align-items:center;gap:8px}
+.sw{width:13px;height:13px;border-radius:50%;flex:none;display:inline-block}
+.sh{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.prov{font-size:12px;color:var(--muted);display:grid;gap:2px}
+.prov b{color:var(--ink);font-weight:500}
+.stage{position:relative;background:var(--bg);min-height:420px}
+#cy{position:absolute;inset:0}
+.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;pointer-events:none}
+.over>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 22px;max-width:440px;pointer-events:auto}
+.over[hidden]{display:none}
+.busy{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600}
+.busy[hidden]{display:none}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
+.zoom button{min-width:36px;padding:0}
+#tip{position:fixed;pointer-events:none;background:#0d0f11;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;max-width:300px;z-index:20;line-height:1.35}
+#tip[hidden]{display:none}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
+.tabs button{border:0;border-radius:0;min-height:42px;background:none;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{border-bottom-color:var(--red)}
+.pane{padding:12px 14px}
+.pane[hidden]{display:none}
+.det h2{font-size:20px;line-height:1.15;word-break:break-word}
+.det .sub{color:var(--muted);font-size:12.5px;margin:2px 0 10px}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:5px 10px;margin:0;font-size:13px}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;background:var(--panel);font-size:12px;margin:0 4px 4px 0}
+.cov{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12.5px}
+.cov::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.mut{color:var(--muted)}
+.lnk{all:unset;cursor:pointer;color:var(--sensor);text-decoration:underline;text-underline-offset:2px;margin-right:8px;font-size:13px}
+.lnk:focus-visible{outline:2px solid var(--sensor)}
+.redtxt{color:var(--red);font-weight:600}
+.vis{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+.vis .big{font:700 34px/1 "Inter Tight",Inter,system-ui,sans-serif}
+.bars{display:grid;gap:6px;margin-top:8px;font-size:12px}
+.bar2{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--faint);margin-top:2px}
+.bar2 i{display:block;height:100%}
+.ann{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;gap:6px}
+details.g{border-bottom:1px solid var(--line);padding:6px 0}
+details.g summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:32px;display:flex;align-items:center;gap:8px}
+details.g summary::-webkit-details-marker{display:none}
+details.g summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.g[open] summary::before{transform:rotate(90deg)}
+details.g summary .n{margin-left:auto;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:10px;padding:0 8px;font-size:12px}
+details.g summary .n.bad{background:var(--red);color:#fff}
+.gt{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr[data-goto]{cursor:pointer}
+tr[data-goto]:hover td{background:var(--panel)}
+.gact{display:flex;gap:6px;margin:6px 0 2px}
+.gact button{min-height:30px;font-size:12px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal[hidden]{display:none}
+.dlg{background:var(--card);border-radius:10px;width:min(880px,100%);max-height:92vh;overflow:auto;padding:16px 18px;display:grid;gap:10px}
+.dlg h2{font-size:18px}
+.dlg img{max-width:100%;border:1px solid var(--line);border-radius:6px}
+.dlg textarea{min-height:260px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:40;max-width:90vw}
+#toast[hidden]{display:none}
+.drop{outline:4px dashed var(--sensor);outline-offset:-10px}
+/* ---- hub mode (PARRY hub): hidden in offline file mode ---- */
+body:not(.hub) .hubonly{display:none!important}
+body.hub .fileonly{display:none!important}
+.bar button[aria-pressed=true]{background:#fff;color:#0d0f11;border-color:#fff}
+.bar .meta a{color:#fff}
+.hubmsg{background:var(--sensor);color:#fff;padding:6px 16px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hubmsg[hidden]{display:none}
+.hubmsg button{min-height:28px;background:#fff;color:#0d0f11;border-color:#fff}
+.login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:35}
+.login[hidden]{display:none}
+.login .dlg{width:min(480px,100%)}
+.err{color:var(--red);font-weight:600;font-size:13px;margin:0}
+.err[hidden]{display:none}
+.pri2{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.note{background:var(--panel);border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}
+.ichip{display:inline-flex;align-items:center;font-weight:700;font-size:12px;padding:2px 9px;border-radius:10px;color:#fff;background:var(--conf)}
+.ichip.ok{background:var(--agent)}.ichip.maybe{background:var(--fwd)}.ichip.bad{background:var(--red)}
+.ihead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 8px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+.btnrow button,.btnrow select{min-height:32px;font-size:12.5px;width:auto}
+details.is{border-top:1px solid var(--line);padding:6px 0}
+details.is>summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:30px;display:flex;align-items:center;gap:8px;list-style:none}
+details.is>summary::-webkit-details-marker{display:none}
+details.is>summary::before{content:"▸";color:var(--muted)}
+details.is[open]>summary::before{content:"▾"}
+details.is>summary .n{margin-left:auto;background:var(--panel);border-radius:10px;padding:0 8px;font-size:12px;font-variant-numeric:tabular-nums}
+.it{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.it:last-child{border-bottom:0}
+.it .t{font-weight:600;overflow-wrap:anywhere}
+.it .m{color:var(--muted);font-size:12px}
+.it details>summary{cursor:pointer;list-style:none}
+.it details>summary::-webkit-details-marker{display:none}
+a.ext{color:var(--sensor);font-size:12px;white-space:nowrap}
+.md{font-size:13px;overflow-wrap:anywhere;border-left:3px solid var(--line);padding-left:8px;margin:6px 0}
+.md p{margin:4px 0}.md ul,.md ol{margin:4px 0;padding-left:20px}
+.md pre{white-space:pre-wrap;background:var(--panel);padding:6px;border-radius:4px;font-size:12px}
+.md code{background:var(--panel);padding:0 3px;border-radius:3px;font-size:12px}
+.snip{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:2px 0}
+.sum{border:2px solid var(--fwd);border-radius:8px;padding:8px 10px;margin:10px 0;font-size:13px}
+.sum .lab{font-weight:700;color:var(--fwd)}
+.sum p{margin:4px 0}
+.sum p.unc{text-decoration:underline dotted var(--red)}
+.sum ol{margin:4px 0;padding-left:20px;font-size:12px}
+.form{display:grid;gap:8px}
+.form label{display:grid;gap:3px;font-size:12.5px;color:var(--muted)}
+.form label>*{color:var(--ink)}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dlg .form textarea{min-height:110px;font:13px/1.4 Inter,system-ui,sans-serif}
+.dlg select[multiple]{min-height:90px}
+.vb{display:inline-block;color:#fff;font-weight:700;font-size:11px;padding:1px 6px;border-radius:9px;white-space:nowrap}
+table.steps tr[data-sid]{cursor:pointer}
+table.steps tr[data-sid]:hover td{background:var(--panel)}
+table.steps tr.sel td{background:color-mix(in srgb,var(--sensor) 20%,transparent)}
+table.steps tr.ch td{font-weight:700;background:var(--panel)}
+.sw2{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.tl{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+.tl input{flex:1;min-height:0;padding:0}
+.tl button{min-width:40px;padding:0 8px;min-height:30px}
+.drawbar{position:absolute;top:10px;left:10px;right:10px;margin:0 auto;max-width:660px;background:#0d0f11;color:#fff;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;z-index:5}
+.drawbar[hidden]{display:none}
+.drawbar select{width:auto;min-height:30px;background:#22272c;color:#fff;border-color:#3a4148}
+.drawbar button{min-height:30px;background:#22272c;color:#fff;border-color:#3a4148}
+#cy.drawing{cursor:crosshair}
+.pinhint{position:absolute;left:10px;bottom:12px;font-size:11.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;max-width:50%}
+.pinhint[hidden]{display:none}
+.picker tbody tr[data-h]{cursor:pointer}
+.picker tbody tr[data-h]:hover td{background:var(--panel)}
+@media(max-width:1100px){.main{grid-template-columns:220px minmax(0,1fr)}aside.r{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none}}
+@media(max-width:700px){.main{grid-template-columns:minmax(0,1fr)}aside.l{order:2;border-right:0;border-top:1px solid var(--line)}.stage{order:1;height:68vh}aside.r{order:3}.bar .acts{margin-left:0}.kpis b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="bar">
+  <div><h1 id="title">Asset map viewer</h1><div class="meta" id="meta">Load a parrymatrix.assetmap/1 export to begin.</div><div class="meta hubonly" id="hubmeta"></div></div>
+  <div class="acts">
+    <button id="bOpen" class="pri fileonly">Open JSON</button><input type="file" id="file" accept=".json,application/json" hidden>
+    <button id="bPaste" class="fileonly">Paste JSON</button>
+    <button id="bSample" class="fileonly">Sample</button>
+    <button id="bCases" class="hubonly">Cases</button>
+    <button id="bDraw" class="hubonly" aria-pressed="false">Draw chain</button>
+    <button id="bRefresh" class="hubonly" title="Re-read OpenCTI now (it is also re-read every 60 s)">Refresh</button>
+    <button id="bPng">Export image</button>
+    <button id="bOut" class="hubonly">Sign out</button>
+  </div>
+</header>
+<div class="warn" id="warn" role="status"></div>
+<div class="hubmsg" id="hubmsg" role="status" hidden></div>
+<nav class="kpis" id="kpis" aria-label="Summary"></nav>
+<div class="main">
+  <aside class="l">
+    <h3>View</h3>
+    <div class="seg" id="views">
+      <button data-v="overview">Overview</button><button data-v="subnets">Subnets</button>
+      <button data-v="logflow">Log flow</button><button data-v="keyterrain">Key terrain</button>
+    </div>
+    <div id="ktBox" hidden><h3>Asset</h3><select id="ktSel" aria-label="Key terrain asset"></select></div>
+    <h3>Colour by</h3>
+    <select id="lens" aria-label="Colour nodes by">
+      <option value="coverage">Coverage</option><option value="tel">Telemetry category</option>
+      <option value="kt">Key-terrain visibility</option><option value="age">Last seen</option>
+    </select>
+    <div id="telBox" hidden style="margin-top:6px"><select id="telSel" aria-label="Telemetry category"></select></div>
+    <h3>Filter</h3>
+    <input type="search" id="q" placeholder="name, IP or key:value" aria-label="Filter nodes" autocomplete="off">
+    <p class="hint"><span id="qn"></span> Try <code>coverage:dark</code> <code>subnet:10.30</code> <code>os:windows</code> <code>role:collector</code> <code>tel:zeek_conn</code> <code>kt:yes</code> <code>tag:compromised</code> <code>blind:yes</code><span class="hubonly"> <code>ir:contained</code> <code>chain:initial-access</code></span>. Press / to focus.</p>
+    <h3>Show</h3>
+    <label class="chk"><input type="checkbox" id="oFwd"> Log-forwarding edges</label>
+    <label class="chk"><input type="checkbox" id="oObs"> Sensor coverage edges</label>
+    <label class="chk"><input type="checkbox" id="oLbl" checked> Labels</label>
+    <label class="chk" id="oGridL"><input type="checkbox" id="oGrid" checked> Grid inside subnets</label>
+    <h3>Legend</h3>
+    <div class="leg" id="legend"></div>
+    <div class="leg" style="margin-top:8px">
+      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1 14.5,4.5 14.5,11.5 8,15 1.5,11.5 1.5,4.5" fill="var(--sensor)"/></svg></span>Sensor or sensor host</div>
+      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="4" fill="var(--muted)"/></svg></span>Log collector</div>
+      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1 15,8 8,15 1,8" fill="var(--muted)"/></svg></span>IP with no owner (dark/conflict)</div>
+      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="3 2"/></svg></span>IPs resolved from DNS/logons</div>
+      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="8" cy="8" r="4" fill="var(--muted)" stroke="var(--ink)" stroke-width="1.5"/></svg></span>Key terrain</div>
+      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="3 2"/></svg></span>Subnet with no sensor</div>
+    </div>
+    <h3>Annotations</h3>
+    <p class="hint" id="annN">None yet. Tag nodes from the details panel.</p>
+    <div class="seg fileonly" style="margin-top:6px"><button id="bAnnOut">Copy out</button><button id="bAnnIn">Paste in</button></div>
+    <button id="bAnnImp" class="hubonly" data-h="imp" hidden style="margin-top:6px;width:100%">Import into OpenCTI</button>
+    <h3>Provenance</h3>
+    <div class="prov" id="prov"><span>No data loaded.</span></div>
+  </aside>
+  <section class="stage" id="stage" aria-label="Network map">
+    <div id="cy"></div>
+    <div class="over" id="empty"><div><h2 style="font-size:20px;margin-bottom:6px">Drop an asset map export here</h2><p class="mut" style="margin:0 0 12px">Or use Open JSON. The file stays in this browser; nothing is uploaded.</p><button id="bOpen2">Open JSON</button> <button id="bSample2">Load sample</button></div></div>
+    <div class="over" id="msg" hidden><div id="msgT"></div></div>
+    <div class="busy" id="busy" hidden>Laying out…</div>
+    <div class="drawbar" id="drawBar" role="status" hidden><b>Drawing</b><select id="dbChain" aria-label="Chain being drawn"></select><span id="dbMsg"></span><button id="dbStop" style="margin-left:auto">Done</button></div>
+    <div class="pinhint" id="pinHint" hidden></div>
+    <div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zRe">Re-layout</button></div>
+  </section>
+  <aside class="r">
+    <div class="tabs" role="tablist"><button role="tab" id="tD" aria-selected="true">Details</button><button role="tab" id="tI" class="hubonly" aria-selected="false">Intel</button><button role="tab" id="tC" class="hubonly" aria-selected="false">Chains</button><button role="tab" id="tG" aria-selected="false">Gaps</button></div>
+    <div class="pane det" id="det"><p class="mut">Click a node to see its details. Double-click a subnet in Overview to open it.</p></div>
+    <div class="pane" id="intel" hidden><p class="mut">Click a host or IP to see what OpenCTI holds on it.</p></div>
+    <div class="pane" id="chains" hidden></div>
+    <div class="pane" id="gaps" hidden></div>
+  </aside>
+</div>
+<div class="login" id="login" hidden><form class="dlg" id="loginF" autocomplete="off">
+  <h2>Sign in to the PARRY hub</h2>
+  <p class="mut" style="margin:0">Paste your OpenCTI API token (OpenCTI: your profile, API access). The hub checks it with OpenCTI, keeps it in memory for this session only and never writes it to disk. Everything you change in OpenCTI from this map is done as you.</p>
+  <input type="password" id="loginT" autocomplete="off" spellcheck="false" aria-label="OpenCTI API token" placeholder="OpenCTI API token">
+  <p class="err" id="loginE" hidden></p>
+  <div class="row"><button type="submit" class="pri2">Sign in</button></div>
+</form></div>
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><div id="mB"></div><div class="row" id="mR"></div></div></div>
+<div id="tip" hidden></div>
+<div id="toast" hidden></div>
+<script type="application/json" id="sample"><!--SAMPLE--></script>
+<script type="application/json" id="scoring-data"><!--SCORING_DATA--></script>
+<!--LIBS-->
+<!--SCORING-->
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null||n===''?'—':Number(n).toLocaleString();
+const dt=s=>{if(!s)return '—';const d=new Date(s);return isNaN(d)?String(s):d.toISOString().slice(0,16).replace('T',' ')+'Z'};
+const L=x=>String(x??'').toLowerCase();
+const SA=(()=>{try{return window.top===window.self}catch(e){return false}})();
+const TAGS={'patient-zero':['Patient zero','#c2187a'],compromised:['Compromised','#e8251a'],suspicious:['Suspicious','#d99a00'],contained:['Contained','#2f6fde'],cleared:['Cleared','#2e9e5b']};
+
+let D=null,fromSample=false,cy=null,C={},ann={},pendingFocus=null;
+const N=new Map(),inSub=new Map(),obsBy=new Map(),obsOf=new Map(),fwdTo=new Map(),fwdFrom=new Map(),claims=new Map(),claimedBy=new Map(),cat=new Map();
+const st={view:'subnets',lens:'coverage',tel:'',kt:'',showFwd:false,showObs:false,labels:true,grid:true,q:''};
+
+/* ---------- small UI helpers ---------- */
+let toastT;
+function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
+function modal(title,body,buttons){$('#modal').dataset.sticky='';$('#mT').textContent=title;const b=$('#mB');b.innerHTML='';if(typeof body==='string')b.innerHTML=body;else b.append(body);
+  const r=$('#mR');r.innerHTML='';for(const [label,fn,pri] of [...buttons,['Close',()=>closeModal()]]){const x=document.createElement('button');x.textContent=label;if(pri){x.style.background='var(--ink)';x.style.color='var(--bg)'}x.onclick=fn;r.append(x)}
+  $('#modal').hidden=false;setTimeout(()=>($('#mB textarea')||r.lastChild).focus(),0)}
+function closeModal(){$('#modal').hidden=true;$('#modal').dataset.sticky=''}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!$('#modal').dataset.sticky)closeModal()});
+function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove()}
+async function copyText(t,what){try{await navigator.clipboard.writeText(t);toast(what+' copied to clipboard')}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.readOnly=true;modal('Copy '+what,ta,[]);setTimeout(()=>ta.select(),0)}}
+function csv(rows){return rows.map(r=>r.map(v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n')}
+
+/* ---------- colours from CSS (resolves light-dark) ---------- */
+function palette(){const p=document.createElement('span');p.style.display='none';document.body.append(p);const o={};
+  for(const k of ['bg','card','panel','line','ink','muted','faint','red','agent','fwd','dark','conf','sensor']){p.style.color=`var(--${k})`;o[k]=getComputedStyle(p).color}p.remove();return o}
+
+/* ---------- data ---------- */
+function validate(j){
+  if(!j||typeof j!=='object'||Array.isArray(j))return 'The file is not a JSON object.';
+  if(typeof j.schema!=='string'||!j.schema.startsWith('parrymatrix.assetmap/'))return `Expected schema "parrymatrix.assetmap/1", found ${JSON.stringify(j.schema??null)}.`;
+  if(!Array.isArray(j.nodes)||!Array.isArray(j.edges))return 'The file has no nodes or edges array.';
+  return '';
+}
+const push=(m,k,v)=>{let a=m.get(k);if(!a)m.set(k,a=[]);if(!a.includes(v))a.push(v)};
+function index(j){
+  for(const m of [N,inSub,obsBy,obsOf,fwdTo,fwdFrom,claims,claimedBy,cat])m.clear();
+  for(const c of j.categories||[])cat.set(c.key,c);
+  for(const n of j.nodes)if(n&&n.id)N.set(n.id,n);
+  let bad=0;
+  j.edges=j.edges.filter(e=>{if(!N.has(e.source)||!N.has(e.target)){bad++;return false}
+    if(e.type==='in_subnet')push(inSub,e.source,e.target);
+    else if(e.type==='observes'){push(obsBy,e.target,e.source);push(obsOf,e.source,e.target)}
+    else if(e.type==='forwards_logs_via'){fwdTo.set(e.source,e.target);push(fwdFrom,e.target,e.source)}
+    else if(e.type==='claimed_by'){push(claims,e.source,e.target);push(claimedBy,e.target,e.source)}
+    return true});
+  for(const n of j.nodes)if(n.type==='subnet')for(const s of n.sensorIds||[])if(N.has(s)){push(obsBy,n.id,s);push(obsOf,s,n.id)}
+  return bad;
+}
+const catName=k=>cat.get(k)?.name||k;
+const covOf=n=>n.type==='sensor'?'sensor':n.type==='subnet'?'':(n.coverage||'');
+const isColl=n=>n.type==='host'&&((n.roles||[]).includes('log collector')||fwdFrom.has(n.id));
+const isSens=n=>n.type==='sensor'||(n.roles||[]).includes('sensor/collector');
+const blind=s=>!(obsBy.get(s.id)||[]).length;
+const subs=()=>D.nodes.filter(n=>n.type==='subnet');
+const nameOf=n=>n?(n.label||n.cidr||n.ip||n.id):'';
+const pctCol=s=>blind(s)?C.red:(s.onWirePct>=80?C.ink:s.onWirePct>=40?C.fwd:C.red);
+
+function load(j,isSample){
+  const err=validate(j);if(err){toast(err,5000);return}
+  D=j;fromSample=!!isSample;
+  const bad=index(j);
+  D._warn=[...(j.warnings||[])];
+  if(j.schema!=='parrymatrix.assetmap/1')D._warn.unshift(`Schema ${j.schema} is newer than this viewer knows (assetmap/1). Some fields may be ignored.`);
+  if(bad)D._warn.unshift(`${bad} edge(s) pointed at missing nodes and were dropped.`);
+  try{ann=JSON.parse(localStorage.getItem(annKey())||'{}')||{}}catch(e){ann={}}
+  for(const k of Object.keys(ann))if(!N.has(k))delete ann[k];
+  const kts=(D.keyTerrain||[]);st.kt=kts.find(k=>k.nodeId)?.key||kts[0]?.key||'';
+  const cats=telCats();if(!cats.includes(st.tel))st.tel=cats.find(k=>cat.get(k)?.layer==='network')||cats[0]||'';
+  if(N.size>2500&&st.view==='subnets'){st.view='overview';toast('Large export: starting in Overview. Subnets view may be slow.',5000)}
+  $('#empty').hidden=true;
+  header();kpis();prov();fillSelects();gaps();annCount();
+  $('#det').innerHTML='<p class="mut">Click a node to see its details. Double-click a subnet in Overview to open it.</p>';
+  render();
+  if(HUB.on)hubLoaded();
+}
+const annKey=()=>'assetmap-ann:'+(D?.case?.id||'nocase');
+function telCats(){const s=new Set();for(const n of D.nodes){for(const k of n.telemetry||[])s.add(k);for(const k of n.onWire||[])s.add(k)}
+  const order=[...cat.keys()];return [...s].sort((a,b)=>(order.indexOf(a)+1||999)-(order.indexOf(b)+1||999))}
+
+/* ---------- header, KPIs, provenance ---------- */
+function header(){
+  const c=D.case||{},s=D.source||{};
+  $('#title').innerHTML=esc(c.name||'Untitled case')+(fromSample?'<span class="tagS">SYNTHETIC SAMPLE</span>':'');
+  $('#meta').textContent=[c.id,c.customer,c.analyst&&('analyst '+c.analyst),s.from&&`${dt(s.from)} → ${dt(s.to)}`].filter(Boolean).join(' · ');
+  const w=$('#warn');w.innerHTML=D._warn.length?'<b>Partial data:</b>'+D._warn.map(esc).join(' · '):'';
+  document.title=(c.id?c.id+' · ':'')+'Asset map';
+  if(HUB.on)paintHub();
+}
+function kpis(){
+  const s=D.summary||{},ns=D.nodes,ss=subs();
+  const hosts=ns.filter(n=>n.type==='host'),ips=ns.filter(n=>n.type==='ip');
+  const v=(k,f)=>s[k]??f;
+  const kt=D.keyTerrain||[],ktF=kt.filter(k=>k.nodeId).length;
+  const hv=D.highValueTtps||[],hvB=hv.filter(t=>/blind|no analytic/i.test(t.status)).length;
+  const nb=ss.filter(blind).length;
+  const T=[
+    [v('agent_hosts',hosts.filter(h=>h.coverage==='agent').length),'Agent hosts','coverage:agent'],
+    [v('forwarded_hosts',hosts.filter(h=>h.coverage==='forwarded').length),'Forwarded hosts','coverage:forwarded'],
+    [v('unmanaged_ips',ips.filter(h=>h.coverage==='dark').length),'Dark IPs','coverage:dark',1],
+    [v('conflict_ips',ips.filter(h=>h.coverage==='conflict').length),'Conflict IPs','coverage:conflict'],
+    [`${nb}/${ss.length}`,'Subnets with no sensor','#g-blind',nb>0],
+    [v('observers',ns.filter(isSens).length),'Observers','role:sensor'],
+    [`${ktF}/${kt.length}`,'Key terrain found','#g-kt',ktF<kt.length],
+    [`${hvB}/${hv.length}`,'High-value TTPs blind','#g-hv',hvB>0],
+  ];
+  $('#kpis').innerHTML=T.map(([n,l,q,bad])=>`<button data-q="${esc(q)}"><b class="${bad&&String(n)!=='0'?'bad':''}">${esc(typeof n==='number'?fmt(n):n)}</b><span>${esc(l)}</span></button>`).join('');
+}
+function prov(){
+  const s=D.source||{},g=D.settings||{},on=b=>b?'on':'off';
+  const R=[['Exported',dt(D.exported)],['Cluster',s.cluster],['Window',s.from?`${dt(s.from)} → ${dt(s.to)}`:''],['Fetched',dt(s.fetched)],
+    ['Host indices',[].concat(s.hostIndices||[]).join(', ')],['Net indices',[].concat(s.netIndices||[]).join(', ')],
+    ['Settings',`equivalents ${on(g.dataSourceEquivalents)}, passthrough ${on(g.networkPassthrough)}, EDR covers native ${on(g.edrCoversNative)}`],
+    ['Platforms',(g.environmentPlatforms||[]).join(', ')],['Nodes / edges',`${fmt(D.nodes.length)} / ${fmt(D.edges.length)}`]];
+  $('#prov').innerHTML=R.filter(r=>r[1]).map(([k,v])=>`<span>${esc(k)}: <b>${esc(v)}</b></span>`).join('');
+}
+function fillSelects(){
+  const groups={};for(const k of telCats()){const l=cat.get(k)?.layer||'other';(groups[l]=groups[l]||[]).push(k)}
+  $('#telSel').innerHTML=Object.entries(groups).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${esc(k)}">${esc(catName(k))}</option>`).join('')}</optgroup>`).join('');
+  $('#telSel').value=st.tel;
+  $('#ktSel').innerHTML=(D.keyTerrain||[]).map(k=>`<option value="${esc(k.key)}">${esc(k.label||k.key)}${k.nodeId?'':' (not seen)'}</option>`).join('');
+  $('#ktSel').value=st.kt;
+}
+function syncControls(){
+  $$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
+  $('#ktBox').hidden=st.view!=='keyterrain';$('#telBox').hidden=st.lens!=='tel';
+  $('#lens').value=st.lens;$('#oGridL').hidden=st.view!=='subnets';$('#oGrid').checked=st.grid;$('#oFwd').checked=st.showFwd;$('#oObs').checked=st.showObs;$('#oLbl').checked=st.labels;
+}
+
+/* ---------- graph elements ---------- */
+function nodeEl(n,extra={}){
+  const cls=[];if(n.keyTerrain)cls.push('kt');if(n.ipSource==='resolved')cls.push('resolved');if(isColl(n))cls.push('collector');if(isSens(n))cls.push('sensorish');
+  const d={id:n.id,rid:n.id,type:n.type,label:(n.keyTerrain?'★ ':'')+nameOf(n),...extra};
+  const tg=tagOf(n.id);if(tg&&TAGS[tg]){d.tag=tg;d.tagc=TAGS[tg][1]}
+  return {data:d,classes:cls.join(' ')};
+}
+function leafEl(s){
+  const c=s.counts||{},t=Math.max(1,(c.agent||0)+(c.forwarded||0)+(c.dark||0)+(c.conflict||0)),b=blind(s);
+  return {data:{id:s.id,rid:s.id,type:'subnet',label:`${s.cidr}\n${b?'NO SENSOR':(s.onWirePct??0)+'% on wire'} · ${fmt(c.ips)} IPs`,
+    sz:Math.round(46+Math.min(90,9*Math.sqrt(c.ips||0))),bcol:pctCol(s),
+    p1:100*(c.agent||0)/t,p2:100*(c.forwarded||0)/t,p3:100*(c.dark||0)/t,p4:100*(c.conflict||0)/t},classes:'subleaf'+(b?' blind':'')};
+}
+function build(){
+  const els=new Map(),E=[];
+  const add=e=>{if(!els.has(e.data.id))els.set(e.data.id,e)};
+  const edge=(s,t,type,i,extra={})=>E.push({data:{id:'e'+type+i+':'+s+'>'+t,source:s,target:t,type,...extra}});
+  let msg='',layout={name:'fcose',quality:'default',randomize:true,animate:false,nodeRepulsion:6500,idealEdgeLength:70,nestingFactor:.12,gravity:.3,tile:true,packComponents:true,nodeSeparation:60};
+  if(st.view==='subnets'){
+    let orphan=false;
+    for(const s of subs())add({data:{id:s.id,rid:s.id,type:'subnet',label:`${s.cidr}  ·  ${blind(s)?'NO SENSOR':(s.onWirePct??0)+'% on wire'}`,bcol:pctCol(s)},classes:'subnet'+(blind(s)?' blind':'')});
+    for(const n of D.nodes){if(n.type==='subnet')continue;const p=(inSub.get(n.id)||[])[0];if(!p)orphan=true;add(nodeEl(n,{parent:p||'grp:none'}))}
+    if(orphan)add({data:{id:'grp:none',type:'group',label:'Not in a known subnet',bcol:C.muted},classes:'subnet'});
+    D.edges.forEach((e,i)=>{
+      if(e.type==='in_subnet'){if((inSub.get(e.source)||[])[0]!==e.target)edge(e.source,e.target,'in_subnet',i);return}
+      if(e.type==='observes'&&!st.showObs)return;
+      if(e.type==='forwards_logs_via'&&!st.showFwd)return;
+      edge(e.source,e.target,e.type,i)});
+  }else if(st.view==='overview'){
+    for(const s of subs())add(leafEl(s));
+    const keep=D.nodes.filter(n=>n.type!=='subnet'&&(isSens(n)||isColl(n)||n.keyTerrain));
+    keep.forEach(n=>add(nodeEl(n)));
+    keep.forEach((n,i)=>(inSub.get(n.id)||[]).forEach(s=>edge(n.id,s,'in_subnet',i)));
+    D.edges.forEach((e,i)=>{if(e.type==='observes'&&els.has(e.source))edge(e.source,e.target,'observes',i)});
+    if(st.showFwd){const agg=new Map();for(const [h,c] of fwdTo){if(els.has(h)){edge(h,c,'forwards_logs_via','d');continue}const s=(inSub.get(h)||[])[0];if(!s)continue;const k=s+'|'+c;agg.set(k,(agg.get(k)||0)+1)}
+      let i=0;for(const [k,n] of agg){const [s,c]=k.split('|');if(!els.has(c))add(nodeEl(N.get(c)));edge(s,c,'forwards_logs_via','a'+i++,{label:n+' fwd'})}}
+    layout={...layout,idealEdgeLength:130,nodeRepulsion:14000};
+  }else if(st.view==='logflow'){
+    const colls=D.nodes.filter(isColl);
+    if(!colls.length)msg='No log collectors or forwards_logs_via edges in this export.';
+    for(const c of colls){const k=(fwdFrom.get(c.id)||[]).length;const e=nodeEl(c);e.data.label=`${nameOf(c)} · ${k} host${k===1?'':'s'}`;add(e)}
+    D.edges.forEach((e,i)=>{if(e.type!=='forwards_logs_via')return;add(nodeEl(N.get(e.source)));if(!els.has(e.target))add(nodeEl(N.get(e.target)));edge(e.source,e.target,e.type,i)});
+    layout={...layout,idealEdgeLength:55,nodeRepulsion:4500};
+  }else{
+    const k=(D.keyTerrain||[]).find(x=>x.key===st.kt),n=k&&k.nodeId&&N.get(k.nodeId);
+    if(!k)msg='This export lists no key terrain.';
+    else if(!n)msg=`<b>${esc(k.label||k.key)}</b> has never been seen in Elastic during this window. That is a finding in itself: confirm the asset name and whether it ships any logs.`;
+    else{
+      add(nodeEl(n));
+      for(const s of inSub.get(n.id)||[]){add(leafEl(N.get(s)));edge(n.id,s,'in_subnet',0);
+        for(const o of obsBy.get(s)||[]){add(nodeEl(N.get(o)));edge(o,s,'observes',0)}}
+      const c=fwdTo.get(n.id);if(c){add(nodeEl(N.get(c)));edge(n.id,c,'forwards_logs_via',0)}
+      for(const ip of claimedBy.get(n.id)||[]){add(nodeEl(N.get(ip)));edge(ip,n.id,'claimed_by',0)}
+      for(const ip of claims.get(n.id)||[]){add(nodeEl(N.get(ip)));edge(n.id,ip,'claimed_by',0)}
+      for(const sid of n.seenBy||[])if(N.has(sid)){add(nodeEl(N.get(sid)));edge(sid,n.id,'seen_by',0)}
+      for(const r of n.reportedBy||[]){const h=D.nodes.find(x=>x.type==='host'&&(L(x.label)===L(r)||(x.names||[]).some(m=>L(m)===L(r))));if(h){add(nodeEl(h));edge(h.id,n.id,'reported_by',0,{label:'logged it'})}}
+      layout={name:'concentric',concentric:e=>e.id()===n.id?3:e.data('type')==='subnet'?2:1,levelWidth:()=>1,minNodeSpacing:50,animate:false};
+    }
+  }
+  if(st.view==='subnets'&&st.grid)layout={name:'preset',positions:gridPos([...els.values()]),fit:false,animate:false};
+  const ids=new Set(els.keys());
+  return {els:[...els.values(),...E.filter(e=>ids.has(e.data.source)&&ids.has(e.data.target))],msg,layout};
+}
+
+function ipKey(c){const m=String(c||'').match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)/);return m?m.slice(1).reduce((a,o)=>a*256+ +o,0):Infinity}
+function gridPos(els){
+  const kids=new Map();for(const e of els)if(e.data.parent)push(kids,e.data.parent,e);
+  const rank=e=>{const n=N.get(e.data.rid);if(n.keyTerrain)return 0;if(isSens(n)||isColl(n))return 1;return {agent:2,forwarded:3,conflict:4,dark:5}[covOf(n)]??6};
+  const CW=84,CH=58,G=60,boxes=[];
+  for(const [pid,arr] of kids){arr.sort((a,b)=>rank(a)-rank(b)||String(a.data.label).localeCompare(String(b.data.label),undefined,{numeric:true}));
+    const cols=Math.max(3,Math.ceil(Math.sqrt(arr.length*1.8)));boxes.push({pid,arr,cols,w:Math.max(cols*CW,260),h:Math.ceil(arr.length/cols)*CH})}
+  boxes.sort((a,b)=>ipKey(N.get(a.pid)?.cidr)-ipKey(N.get(b.pid)?.cidr));
+  const area=boxes.reduce((t,b)=>t+(b.w+G)*(b.h+G+30),0),maxW=Math.max(...boxes.map(b=>b.w),Math.sqrt(area)*1.7);
+  let x=0,y=0,rh=0;const pos={};
+  for(const b of boxes){if(x>0&&x+b.w>maxW){x=0;y+=rh+G+30;rh=0}
+    b.arr.forEach((e,i)=>pos[e.data.id]={x:x+(i%b.cols)*CW+CW/2,y:y+Math.floor(i/b.cols)*CH+CH/2});
+    x+=b.w+G;rh=Math.max(rh,b.h)}
+  return pos;
+}
+/* ---------- styles ---------- */
+function styles(c){const F='Inter, system-ui, sans-serif';return [
+  {selector:'node',style:{'background-color':'data(col)',label:st.labels?'data(label)':'','font-family':F,'font-size':9,color:c.ink,'text-valign':'bottom','text-margin-y':3,'text-outline-color':c.bg,'text-outline-width':2,width:16,height:16,'min-zoomed-font-size':6}},
+  {selector:'node[type="ip"]',style:{shape:'diamond',width:14,height:14}},
+  {selector:'node.sensorish',style:{shape:'hexagon',width:26,height:26,'font-weight':600}},
+  {selector:'node.collector',style:{shape:'barrel',width:28,height:22,'font-weight':600}},
+  {selector:'node.resolved',style:{'border-width':2,'border-style':'dashed','border-color':c.ink}},
+  {selector:'node.kt',style:{width:30,height:30,'border-width':5,'border-style':'double','border-color':c.ink,'font-size':11,'font-weight':700}},
+  {selector:':parent',style:{shape:'round-rectangle','background-color':c.panel,'background-opacity':.4,'border-width':2,'border-color':'data(bcol)',label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-size':14,'font-weight':700,padding:18,'text-outline-width':0,color:c.ink}},
+  {selector:':parent.blind',style:{'border-style':'dashed','border-width':3,color:c.red}},
+  {selector:':parent.telhit',style:{'background-color':c.sensor,'background-opacity':.16}},
+  {selector:'node.subleaf',style:{shape:'round-rectangle',width:'data(sz)',height:'data(sz)','background-color':c.card,'border-width':3,'border-color':'data(bcol)',label:'data(label)','text-wrap':'wrap','font-size':10.5,'font-weight':600,'pie-size':'80%',
+    'pie-1-background-color':c.agent,'pie-1-background-size':'mapData(p1,0,100,0,100)','pie-2-background-color':c.fwd,'pie-2-background-size':'mapData(p2,0,100,0,100)',
+    'pie-3-background-color':c.dark,'pie-3-background-size':'mapData(p3,0,100,0,100)','pie-4-background-color':c.conf,'pie-4-background-size':'mapData(p4,0,100,0,100)'}},
+  {selector:'node.subleaf.blind',style:{'border-style':'dashed',color:c.red}},
+  {selector:'node.subleaf.nopie',style:{'pie-size':'0%','background-color':'data(col)'}},
+  {selector:'node[tag]',style:{'outline-width':4,'outline-color':'data(tagc)','outline-offset':3,'outline-opacity':1}},
+  {selector:'edge',style:{width:1.2,'line-color':c.muted,'curve-style':'bezier',opacity:.55}},
+  {selector:'edge[type="in_subnet"]',style:{'line-style':'dotted'}},
+  {selector:'edge[type="forwards_logs_via"]',style:{'line-style':'dashed','line-color':c.fwd,'target-arrow-shape':'triangle','target-arrow-color':c.fwd,'arrow-scale':.8,opacity:.8}},
+  {selector:'edge[type="observes"]',style:{'line-color':c.sensor,width:2,'target-arrow-shape':'triangle','target-arrow-color':c.sensor,opacity:.7}},
+  {selector:'edge[type="claimed_by"]',style:{'line-color':c.conf,'line-style':'dotted',width:2.5,opacity:.95}},
+  {selector:'edge[type="seen_by"]',style:{'line-color':c.sensor,'line-style':'dashed','target-arrow-shape':'triangle','target-arrow-color':c.sensor}},
+  {selector:'edge[type="reported_by"]',style:{'line-style':'dashed','target-arrow-shape':'triangle','target-arrow-color':c.muted}},
+  {selector:'edge[label]',style:{label:'data(label)','font-size':9,'font-family':F,color:c.ink,'text-background-color':c.bg,'text-background-opacity':1,'text-background-padding':2}},
+  {selector:'edge.nb',style:{opacity:1,width:3}},
+  {selector:'node.obshl',style:{'border-color':c.sensor,'border-width':5,'border-style':'solid'}},
+  {selector:'node:selected',style:{'underlay-color':c.sensor,'underlay-padding':8,'underlay-opacity':.45}},
+  {selector:'.dim',style:{opacity:.1}},
+  ...hubStyles(c),
+]}
+
+/* ---------- lenses ---------- */
+function lensCol(n){
+  if(!n)return C.muted;
+  if(st.lens==='coverage')return n.type==='subnet'?C.card:({agent:C.agent,forwarded:C.fwd,dark:C.dark,conflict:C.conf,sensor:C.sensor}[covOf(n)]||C.muted);
+  if(st.lens==='tel')return [...(n.telemetry||[]),...(n.onWire||[])].includes(st.tel)?C.sensor:C.faint;
+  if(st.lens==='kt'){if(!n.keyTerrain)return C.faint;const p=n.visibility?.attackVisiblePct;return p==null?C.conf:p<34?C.dark:p<67?C.fwd:C.agent}
+  const to=Date.parse(D.source?.to),ls=Date.parse(n.lastSeen);if(!ls)return C.faint;
+  const h=((isNaN(to)?Date.now():to)-ls)/36e5;return h<24?C.agent:h<72?C.fwd:C.dark;
+}
+function applyLens(){if(!cy)return;cy.batch(()=>cy.nodes().forEach(e=>{const n=N.get(e.data('rid'));
+  if(e.isParent()){e.toggleClass('telhit',st.lens==='tel'&&(n?.telemetry||[]).includes(st.tel));return}
+  e.data('col',lensCol(n));if(e.hasClass('subleaf'))e.toggleClass('nopie',st.lens!=='coverage')}));legend()}
+function legend(){
+  const sw=(c,t)=>`<div><span class="sw" style="background:${c}"></span>${esc(t)}</div>`;let h='';
+  if(st.lens==='coverage')h=sw(C.agent,'Agent (ships own logs)')+sw(C.fwd,'Forwarded (WEF/syslog only)')+sw(C.dark,'Dark (no telemetry from it)')+sw(C.conf,'Conflict (claimed by 2+ hosts)')+sw(C.sensor,'Sensor')+(st.view==='overview'||st.view==='keyterrain'?'<div class="hint">Subnet tiles: pie shows the coverage mix of their IPs.</div>':'');
+  else if(st.lens==='tel')h=sw(C.sensor,'Has '+catName(st.tel))+sw(C.faint,'Does not');
+  else if(st.lens==='kt')h=sw(C.agent,'ATT&CK visible ≥ 67%')+sw(C.fwd,'34–66%')+sw(C.dark,'Below 34%')+sw(C.conf,'Key terrain, no score')+sw(C.faint,'Not key terrain');
+  else h=sw(C.agent,'Seen in last 24 h of window')+sw(C.fwd,'1–3 days before end')+sw(C.dark,'Quiet 3+ days')+sw(C.faint,'No timestamp');
+  $('#legend').innerHTML=h;
+}
+
+/* ---------- filter ---------- */
+function parseQ(q){return (q.match(/[\w.-]+:"[^"]*"|"[^"]*"|\S+/g)||[]).map(t=>{const m=t.match(/^([\w-]+):(.+)$/);return m?{k:L(m[1]),v:L(m[2].replace(/"/g,''))}:{k:'',v:L(t.replace(/"/g,''))}})}
+const KEYS=['coverage','cov','type','os','subnet','role','tel','kt','tag','blind','ir','chain'];
+function tokMatch(n,{k,v}){
+  const yes=!['no','false','0','n'].includes(v);
+  switch(KEYS.includes(k)?k:''){
+    case 'coverage':case 'cov':return L(covOf(n))===v;
+    case 'type':return n.type===v;
+    case 'os':return L((n.os||'')+' '+(n.platform||'')).includes(v);
+    case 'subnet':return n.type==='subnet'?L(n.cidr).startsWith(v):(inSub.get(n.id)||[]).some(s=>L(s.slice(7)).startsWith(v));
+    case 'role':return (n.roles||[]).some(r=>L(r).includes(v))||(v.startsWith('sensor')&&n.type==='sensor')||(v.startsWith('collector')&&isColl(n));
+    case 'tel':return [...(n.telemetry||[]),...(n.onWire||[])].some(t=>L(t)===v||L(catName(t)).includes(v));
+    case 'kt':return !!n.keyTerrain===yes;
+    case 'tag':case 'ir':return L(tagOf(n.id))===v;
+    case 'chain':{for(const [c,set] of HUB.chainNodes)if(L(c).includes(v)&&set.has(n.id))return true;return false}
+    case 'blind':return n.type==='subnet'&&blind(n)===yes;
+    default:{const t=k?k+':'+v:v;return L([n.label,n.ip,n.cidr,...(n.names||[]),...(n.ips||[]),n.os,n.vendor,n.keyTerrain?.label].join(' ')).includes(t)}
+  }
+}
+function applyFilter(){
+  if(!cy)return;const toks=parseQ(st.q);
+  cy.elements().removeClass('dim');if(!toks.length){$('#qn').textContent='';return}
+  let hit=0;
+  cy.batch(()=>{cy.elements().addClass('dim');
+    cy.nodes().forEach(e=>{const n=N.get(e.data('rid'));if(n&&toks.every(t=>tokMatch(n,t))){hit++;e.removeClass('dim');e.ancestors().removeClass('dim')}});
+    cy.edges().forEach(e=>{if(!e.source().hasClass('dim')&&!e.target().hasClass('dim'))e.removeClass('dim')})});
+  const all=D.nodes.filter(n=>toks.every(t=>tokMatch(n,t))).length;
+  $('#qn').textContent=`${hit} shown${all>hit?`, ${all} in export (switch view to see the rest)`:''}.`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!D)return;syncControls();cyReady=false;
+  const {els,msg,layout}=build();
+  for(const e of els)if(!e.data.source)e.data.col=lensCol(N.get(e.data.rid));
+  if(cy){cy.destroy();cy=null}
+  $('#msg').hidden=!msg;$('#msgT').innerHTML=msg;
+  cy=cytoscape({container:$('#cy'),elements:els,style:styles(C),minZoom:.03,maxZoom:5,boxSelectionEnabled:false});
+  applyLens();applyFilter();bindCy();
+  if(!els.length)return;
+  $('#busy').hidden=false;
+  setTimeout(()=>{if(!cy)return;let l;
+    const le=st.view==='subnets'?cy.elements().not(cy.edges().filter(e=>e.target().isParent()||e.source().isParent())):cy.elements();
+    try{l=le.layout(layout)}catch(e){console.warn('layout fallback',e);l=le.layout({name:'cose',animate:false})}
+    l.one('layoutstop',()=>{$('#busy').hidden=true;afterLayout();fit();if(pendingFocus){const f=pendingFocus;pendingFocus=null;focusNode(f)}});
+    try{l.run()}catch(e){console.warn('layout failed',e);$('#busy').hidden=true;cy.layout({name:'grid'}).run();afterLayout();fit()}},30);
+}
+function fit(){if(!cy)return;cy.fit(undefined,30);if(cy.zoom()>1.4)cy.zoom({level:1.4,renderedPosition:{x:cy.width()/2,y:cy.height()/2}})}
+function bindCy(){
+  const tip=$('#tip');
+  cy.on('tap','node',e=>{if(CH.draw){drawTap(e.target);return}select(e.target.data('rid'))});
+  cy.on('tap',e=>{if(e.target===cy){cy.elements().removeClass('nb obshl')}});
+  cy.on('dbltap','node',e=>{const n=N.get(e.target.data('rid'));if(n?.type==='subnet'&&st.view!=='subnets'){st.view='subnets';pendingFocus=n.id;render()}});
+  cy.on('mouseover','node',e=>{const n=N.get(e.target.data('rid'));if(!n)return;tip.innerHTML=tipHTML(n);tip.hidden=false;placeTip(e)});
+  cy.on('mousemove','node',placeTip);
+  cy.on('mouseout','node',()=>tip.hidden=true);
+  cy.on('viewport',()=>tip.hidden=true);
+  hubBindCy();
+}
+function placeTip(e){const t=$('#tip'),r=$('#cy').getBoundingClientRect(),p=e.renderedPosition||e.position;const x=r.left+p.x+14,y=r.top+p.y+14;t.style.left=Math.min(x,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.min(y,innerHeight-t.offsetHeight-8)+'px'}
+function tipHTML(n){
+  if(n.type==='subnet'){const c=n.counts||{};return `<b>${esc(n.cidr)}</b><br>${fmt(c.ips)} IPs · ${blind(n)?'no sensor':esc(n.onWirePct)+'% on wire'}<br>agent ${fmt(c.agent)} · fwd ${fmt(c.forwarded)} · dark ${fmt(c.dark)} · conflict ${fmt(c.conflict)}`}
+  let h=`<b>${esc(nameOf(n))}</b> · ${esc(covOf(n)||n.type)}`;
+  if(n.keyTerrain)h+=`<br>★ ${esc(n.keyTerrain.label)}`;
+  const v=n.visibility;if(v)h+=`<br>ATT&amp;CK visible ${esc(v.attackVisiblePct)}% · HV TTPs ${esc(v.highValueTtps?.visible)}/${esc(v.highValueTtps?.total)} (+${esc(v.highValueTtps?.partial)} partial)`;
+  const ips=n.ips||(n.ip?[n.ip]:[]);if(ips.length)h+=`<br>${esc(ips.slice(0,3).join(', '))}${ips.length>3?' …':''}`;
+  const tg=tagOf(n.id);if(tg)h+=`<br>${HUB.on?'IR status':'Tag'}: ${esc(TAGS[tg]?.[0]||tg)}`;
+  return h;
+}
+function select(rid){
+  const n=N.get(rid),hostish=n&&(n.type==='host'||n.type==='ip');
+  $('#det').innerHTML=String(rid).startsWith('ext:')?extHTML(rid):detailHTML(n);
+  if(HUB.on){HUB.sel=rid;paintIntel(rid);if(hostish)ensureIntel(rid)}
+  showTab(HUB.on&&prefTab==='intel'&&hostish?'intel':'det');$('aside.r').scrollTop=0;
+  if(!cy)return;cy.elements().removeClass('nb obshl');cy.$(':selected').unselect();
+  const e=cy.getElementById(rid);if(e.length){e.select();e.connectedEdges().addClass('nb')}
+  for(const s of obsOf.get(rid)||[])cy.getElementById(s).addClass('obshl');
+}
+function focusNode(rid){
+  if(!cy)return;const e=cy.getElementById(rid);
+  if(!e.length){if(st.view!=='subnets'&&N.has(rid)){st.view='subnets';pendingFocus=rid;render();return}select(rid);return}
+  select(rid);cy.animate({center:{eles:e},zoom:Math.max(cy.zoom(),e.isParent()?.9:1.6)},{duration:350});
+}
+
+/* ---------- details ---------- */
+const chips=ks=>(ks||[]).length?ks.map(k=>`<span class="chip" title="${esc(k)}">${esc(catName(k))}</span>`).join(''):'<span class="mut">none</span>';
+const link=id=>`<button class="lnk" data-goto="${esc(id)}">${esc(nameOf(N.get(id))||id)}</button>`;
+const links=ids=>(ids||[]).length?ids.map(link).join(''):'<span class="mut">none</span>';
+const covB=n=>{const c=covOf(n);const col={agent:'var(--agent)',forwarded:'var(--fwd)',dark:'var(--dark)',conflict:'var(--conf)',sensor:'var(--sensor)'}[c]||'var(--muted)';return c?`<span class="cov" style="--c:${col}">${esc(c)}</span>`:''};
+const rows=a=>'<dl>'+a.filter(r=>r&&r[1]!==''&&r[1]!=null).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')+'</dl>';
+const seen=n=>[['First seen',esc(dt(n.firstSeen))],['Last seen',esc(dt(n.lastSeen))],['Documents',esc(fmt(n.docs))]];
+function bar(lbl,o){if(!o)return '';const t=Math.max(1,o.total||0);return `<div>${esc(lbl)}: <b>${esc(o.visible)}</b> visible, ${esc(o.partial)} partial of ${esc(o.total)}<div class="bar2"><i style="width:${100*(o.visible||0)/t}%;background:var(--agent)"></i><i style="width:${100*(o.partial||0)/t}%;background:var(--fwd)"></i></div></div>`}
+function detailHTML(n){
+  if(!n)return '<p class="mut">Not found in this export.</p>';
+  let h=`<h2>${esc(nameOf(n))}</h2><div class="sub">${esc(n.type)}${n.keyTerrain?` · ★ key terrain: ${esc(n.keyTerrain.label)}`:''} · <code>${esc(n.id)}</code></div>`;
+  const v=n.visibility;
+  if(v)h+=`<div class="vis"><div class="big">${esc(v.attackVisiblePct)}%</div><div class="mut" style="font-size:12px">ATT&amp;CK techniques visible for ${esc((v.platforms||[]).join(', ')||'this asset')}, scored on its own telemetry plus network sources that see it</div><div class="bars">${bar('Case TTPs',v.caseTtps)}${bar('High-value TTPs',v.highValueTtps)}</div></div>`;
+  else if(n.keyTerrain)h+=`<div class="vis mut">Key terrain with no visibility score in this export.</div>`;
+  if(n.type==='subnet'){const c=n.counts||{},ob=obsBy.get(n.id)||[];
+    const mem=D.edges.filter(e=>e.type==='in_subnet'&&e.target===n.id).length;
+    h+=rows([['Coverage',`${esc(fmt(c.ips))} IPs: <b>${esc(fmt(c.agent))}</b> agent, <b>${esc(fmt(c.forwarded))}</b> forwarded, <b>${esc(fmt(c.dark))}</b> dark, <b>${esc(fmt(c.conflict))}</b> conflict`],
+      ['On the wire',`${esc(n.onWirePct??0)}% (${esc(fmt(c.onWire))} IPs)`],
+      ['Sensors',ob.length?links(ob):'<span class="redtxt">No sensor in the path</span>'],
+      ['Network data',chips(n.telemetry)],['Members',esc(fmt(mem))+' nodes']]);
+    h+=`<div class="gact"><button data-q="subnet:${esc(n.cidr)}">Filter to this subnet</button>${st.view!=='subnets'?`<button data-open="${esc(n.id)}">Open in Subnets view</button>`:''}</div>`;
+    return h;
+  }
+  if(n.type==='host'){const fw=fwdFrom.get(n.id)||[];
+    h+=rows([['Coverage',covB(n)],['Names',esc((n.names||[]).join(', '))],
+      ['IPs',esc((n.ips||[]).join(', '))+(n.ipSource==='resolved'?' <span class="chip">resolved from DNS/logons</span>':n.ipSource?` <span class="chip">${esc(n.ipSource)}</span>`:'')],
+      ['OS',esc(n.os||'')+(n.platform?` <span class="mut">(${esc(n.platform)})</span>`:'')],
+      ['Own telemetry',chips(n.telemetry)],['On the wire',chips(n.onWire)],
+      ['Roles',(n.roles||[]).length?(n.roles.map(r=>`<span class="chip">${esc(r)}</span>`).join('')):''],
+      ['Agents',esc((n.agents||[]).join(', '))],['Datasets',esc((n.datasets||[]).join(', '))],
+      ['Subnets',links(inSub.get(n.id))],['Forwards via',fwdTo.has(n.id)?link(fwdTo.get(n.id)):''],
+      ['Collects for',fw.length?`<b>${fw.length}</b> hosts. If this collector stops, they go dark.`:''],
+      ['Conflict IPs',(claimedBy.get(n.id)||[]).length?links(claimedBy.get(n.id)):''],
+      ['Observes',(obsOf.get(n.id)||[]).length?links(obsOf.get(n.id)):''],...seen(n)]);
+  }else if(n.type==='ip'){
+    h+=rows([['Coverage',covB(n)],['Address',esc(n.ip)],['Likely names',esc((n.names||[]).join(', '))],
+      ['Appears in',chips(n.telemetry)],['On the wire',chips(n.onWire)],['Seen by',links((n.seenBy||[]).filter(x=>N.has(x)))],
+      ['Logged by',esc((n.reportedBy||[]).join(', '))],['Network device',esc(n.networkDevice||'')],
+      ['Claimed by',(claims.get(n.id)||[]).length?links(claims.get(n.id)):''],['Subnets',links(inSub.get(n.id))],...seen(n)]);
+  }else if(n.type==='sensor'){
+    h+=rows([['Type',esc(n.sensorType)],['Vendor',esc(n.vendor)],['IPs',esc((n.ips||[]).join(', '))],['Telemetry',chips(n.telemetry)],
+      ['Datasets',esc((n.datasets||[]).join(', '))],['Observes',links(obsOf.get(n.id))],['Subnets',links(inSub.get(n.id))],...seen(n)]);
+  }
+  if(HUB.on)return h+hubAnnBlock(n);
+  const a=ann[n.id]||{};
+  h+=`<div class="ann"><b style="font-size:13px">Annotation</b><select data-ann="tag" data-id="${esc(n.id)}" aria-label="Tag"><option value="">No tag</option>${Object.entries(TAGS).map(([k,[l]])=>`<option value="${k}"${a.tag===k?' selected':''}>${esc(l)}</option>`).join('')}</select><textarea data-ann="note" data-id="${esc(n.id)}" rows="3" placeholder="Analyst note (kept in this browser)" aria-label="Note">${esc(a.note||'')}</textarea></div>`;
+  return h;
+}
+
+/* ---------- annotations ---------- */
+function saveAnn(){try{localStorage.setItem(annKey(),JSON.stringify(ann))}catch(e){}annCount()}
+function annCount(){if(HUB.on)return hubAnnCount();const n=Object.keys(ann).length;$('#annN').textContent=n?`${n} annotated node${n===1?'':'s'} (kept in this browser for case ${D?.case?.id||'—'}).`:'None yet. Tag nodes from the details panel.'}
+function setAnn(id,field,val){const a=ann[id]||{};a[field]=val;if(!a.tag&&!a.note)delete ann[id];else ann[id]=a;saveAnn();
+  if(field==='tag'&&cy){const e=cy.getElementById(id);if(e.length){if(a.tag&&TAGS[a.tag]){e.data('tag',a.tag);e.data('tagc',TAGS[a.tag][1])}else{e.removeData('tag tagc')}}}}
+
+/* ---------- gaps ---------- */
+let G=[];
+function gaps(){
+  const ss=subs(),ips=D.nodes.filter(n=>n.type==='ip'),hosts=D.nodes.filter(n=>n.type==='host');
+  const sn=n=>(inSub.get(n.id)||[]).map(s=>s.slice(7)).join(' ');
+  const ord={'Blind':0,'No analytic':1,'Partial':2,'Visible':3};
+  G=[
+    {id:'blind',t:'Subnets with no sensor in the path',bad:1,cols:['Subnet','IPs','Dark','Agent','Fwd'],num:[1,2,3,4],
+      r:ss.filter(blind).sort((a,b)=>(b.counts?.ips||0)-(a.counts?.ips||0)).map(s=>[s.id,s.cidr,s.counts?.ips,s.counts?.dark,s.counts?.agent,s.counts?.forwarded])},
+    {id:'wire',t:'Subnets under 80% on the wire',cols:['Subnet','On wire %','IPs','Sensors'],num:[1,2],
+      r:ss.filter(s=>!blind(s)&&(s.onWirePct??0)<80).sort((a,b)=>a.onWirePct-b.onWirePct).map(s=>[s.id,s.cidr,s.onWirePct,s.counts?.ips,(obsBy.get(s.id)||[]).map(x=>nameOf(N.get(x))).join(' ')])},
+    {id:'dark',t:'Dark IPs, most active first',bad:1,cols:['IP','Likely name','Subnet','Seen by','Docs','Last seen'],num:[4],
+      r:ips.filter(n=>n.coverage==='dark').sort((a,b)=>(b.docs||0)-(a.docs||0)).map(n=>[n.id,n.ip,(n.names||[]).join(' '),sn(n),[...(n.seenBy||[]).map(x=>nameOf(N.get(x))),...(n.reportedBy||[])].join(' '),n.docs,dt(n.lastSeen)])},
+    {id:'conf',t:'Conflict IPs',cols:['IP','Claimed by','Subnet'],
+      r:ips.filter(n=>n.coverage==='conflict').map(n=>[n.id,n.ip,(claims.get(n.id)||[]).map(x=>nameOf(N.get(x))).join(' '),sn(n)])},
+    {id:'noet',t:'Hosts with no endpoint telemetry',cols:['Host','OS','Coverage','Subnet'],
+      r:hosts.filter(h=>(h.roles||[]).includes('no endpoint telemetry')).map(h=>[h.id,nameOf(h),h.os,h.coverage,sn(h)])},
+    {id:'coll',t:'Collector blast radius',cols:['Collector','Hosts behind it','Key terrain behind it'],num:[1],
+      r:D.nodes.filter(isColl).map(c=>{const f=fwdFrom.get(c.id)||[];return [c.id,nameOf(c),f.length,f.map(x=>N.get(x)).filter(x=>x?.keyTerrain).map(nameOf).join(' ')]}).sort((a,b)=>b[2]-a[2])},
+    {id:'kt',t:'Key terrain',cols:['Asset','Node','Coverage','ATT&CK %','HV visible'],num:[3],
+      r:(D.keyTerrain||[]).map(k=>{const n=k.nodeId&&N.get(k.nodeId),v=n?.visibility;return [k.nodeId||'',k.label||k.key,n?nameOf(n):'NOT SEEN',n?covOf(n):'',v?.attackVisiblePct??'',v?`${v.highValueTtps?.visible}/${v.highValueTtps?.total}`:'']}).sort((a,b)=>(a[0]?1:0)-(b[0]?1:0)||(a[4]===''?999:a[4])-(b[4]===''?999:b[4]))},
+    {id:'hv',t:'High-value TTPs',cols:['ID','Technique','In case','Status'],
+      r:(D.highValueTtps||[]).slice().sort((a,b)=>(ord[a.status]??9)-(ord[b.status]??9)).map(t=>['',t.id,t.name,t.inCase?'yes':'no',t.status])},
+  ];
+  const cap=200;
+  $('#gaps').innerHTML=G.map(g=>`<details class="g" id="g-${g.id}"${g.r.length&&g.bad?' open':''}><summary>${esc(g.t)}<span class="n${g.bad&&g.r.length?' bad':''}">${g.r.length}</span></summary>
+    ${g.r.length?`<div class="gact"><button data-csv="${g.id}">Copy CSV</button>${SA?`<button data-dl="${g.id}">Download CSV</button>`:''}</div>
+    <div class="gt"><table><thead><tr>${g.cols.map((c,i)=>`<th${(g.num||[]).includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.r.slice(0,cap).map(r=>`<tr${r[0]?` data-goto="${esc(r[0])}"`:''}>${r.slice(1).map((v,i)=>`<td${(g.num||[]).includes(i)?' class="n"':''}${g.id==='kt'&&v==='NOT SEEN'?' style="color:var(--red);font-weight:600"':''}${g.id==='hv'&&i===3&&/blind|no analytic/i.test(v)?' style="color:var(--red);font-weight:600"':''}>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${g.r.length>cap?`<p class="hint">Showing ${cap} of ${g.r.length}. The CSV has all rows.</p>`:''}`:'<p class="hint">None.</p>'}</details>`).join('');
+}
+const gcsv=id=>{const g=G.find(x=>x.id===id);return csv([g.cols,...g.r.map(r=>r.slice(1))])};
+function showTab(t){for(const [p,b] of [['det','tD'],['intel','tI'],['chains','tC'],['gaps','tG']]){$('#'+p).hidden=p!==t;$('#'+b).setAttribute('aria-selected',p===t)}
+  if(t==='intel'&&HUB.sel&&N.has(HUB.sel))ensureIntel(HUB.sel);if(t==='chains')paintChains()}
+
+/* ---------- image export ---------- */
+function exportPng(){
+  if(!cy||!cy.elements().length){toast('Nothing to export yet.');return}
+  const uri=cy.png({full:true,scale:2,bg:C.bg,maxWidth:6000,maxHeight:6000});
+  const img=new Image();img.onload=()=>{
+    const fs=Math.max(18,Math.round(img.width/95)),pad=fs,lh=fs*1.45,c=D.case||{},s=D.source||{},g=D.settings||{};
+    const lines=[[`${c.id||''}  ${c.name||''}${fromSample?'  (SYNTHETIC SAMPLE)':''}`,C.ink,'700'],
+      [`View: ${st.view}  ·  colour: ${$('#lens').selectedOptions[0].text}${st.lens==='tel'?' = '+catName(st.tel):''}${st.q?'  ·  filter: '+st.q:''}`,C.muted,'400'],
+      [`Data: ${s.cluster||'?'} ${dt(s.from)} → ${dt(s.to)}  ·  exported ${dt(D.exported)}  ·  equivalents ${g.dataSourceEquivalents?'on':'off'}, passthrough ${g.networkPassthrough?'on':'off'}, EDR covers native ${g.edrCoversNative?'on':'off'}`,C.muted,'400']];
+    if(D._warn.length)lines.push([`${D._warn.length} warning(s): ${D._warn.join(' | ')}`.slice(0,260),C.red,'600']);
+    if(HUB.on)lines.push(...pngChainLines());
+    const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height+pad*2+lh*lines.length;
+    const x=cv.getContext('2d');x.fillStyle=C.bg;x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0);
+    x.fillStyle=C.line;x.fillRect(0,img.height,cv.width,Math.max(2,fs/8));
+    lines.forEach(([t,col,w],i)=>{x.fillStyle=col;x.font=`${w} ${fs}px Inter, system-ui, sans-serif`;x.fillText(t,pad,img.height+pad+lh*(i+.8))});
+    const url=cv.toDataURL('image/png'),name=`assetmap-${(c.id||'case').replace(/[^\w.-]/g,'_')}-${st.view}.png`;
+    const im=document.createElement('img');im.src=url;im.alt='Exported map image';
+    modal('Map image',im,SA?[['Download PNG',()=>download(name,url),1]]:[]);
+    if(!SA)$('#mR').insertAdjacentHTML('afterbegin','<span class="hint" style="margin-right:auto">Right-click or long-press the image to save it.</span>');
+  };img.src=uri;
+}
+
+/* ---------- loading ---------- */
+function parseAndLoad(text,isSample){let j;try{j=JSON.parse(text)}catch(e){toast('Not valid JSON: '+e.message,5000);return}load(j,isSample)}
+function readFile(f){if(!f)return;if(HUB.on){toast('This map comes from the hub. To look at an export file, open the viewer file from disk.',4500);return}const r=new FileReader();r.onload=()=>parseAndLoad(r.result,false);r.onerror=()=>toast('Could not read the file.');r.readAsText(f)}
+const loadSample=()=>parseAndLoad($('#sample').textContent,true);
+
+/* ---------- events ---------- */
+$('#bOpen').onclick=$('#bOpen2').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
+$('#bSample').onclick=$('#bSample2').onclick=loadSample;
+$('#bPaste').onclick=()=>{const ta=document.createElement('textarea');ta.placeholder='Paste the contents of assetmap-<case>-<date>.json';modal('Paste asset map JSON',ta,[['Load',()=>{closeModal();parseAndLoad(ta.value,false)},1]])};
+$('#bPng').onclick=exportPng;
+$$('#views button').forEach(b=>b.onclick=()=>{if(!D)return;st.view=b.dataset.v;render()});
+$('#ktSel').onchange=e=>{st.kt=e.target.value;render()};
+$('#lens').onchange=e=>{st.lens=e.target.value;syncControls();applyLens()};
+$('#telSel').onchange=e=>{st.tel=e.target.value;applyLens()};
+$('#oFwd').onchange=e=>{st.showFwd=e.target.checked;render()};
+$('#oObs').onchange=e=>{st.showObs=e.target.checked;render()};
+$('#oGrid').onchange=e=>{st.grid=e.target.checked;render()};
+$('#oLbl').onchange=e=>{st.labels=e.target.checked;if(cy)cy.style(styles(C))};
+let qT;$('#q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{st.q=e.target.value.trim();applyFilter()},180)});
+const setQ=q=>{$('#q').value=q;st.q=q;applyFilter()};
+$('#zIn').onclick=()=>cy&&cy.zoom({level:cy.zoom()*1.3,renderedPosition:{x:cy.width()/2,y:cy.height()/2}});
+$('#zOut').onclick=()=>cy&&cy.zoom({level:cy.zoom()/1.3,renderedPosition:{x:cy.width()/2,y:cy.height()/2}});
+$('#zFit').onclick=fit;
+$('#zRe').onclick=()=>{CH.noPins=true;render()};
+$('#tD').onclick=()=>{prefTab='det';showTab('det')};$('#tG').onclick=()=>showTab('gaps');
+$('#tI').onclick=()=>{prefTab='intel';showTab('intel')};$('#tC').onclick=()=>showTab('chains');
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-goto]');if(g&&D){focusNode(g.dataset.goto);return}
+  const q=e.target.closest('[data-q]');if(q&&D){const v=q.dataset.q;if(v.startsWith('#')){showTab('gaps');const d=$(v);if(d){d.open=true;d.scrollIntoView({block:'start'})}}else setQ(v);return}
+  const o=e.target.closest('[data-open]');if(o){st.view='subnets';pendingFocus=o.dataset.open;render();return}
+  const c=e.target.closest('[data-csv]');if(c){copyText(gcsv(c.dataset.csv),'CSV');return}
+  const d=e.target.closest('[data-dl]');if(d){download(`${D.case?.id||'case'}-${d.dataset.dl}.csv`,'data:text/csv;charset=utf-8,'+encodeURIComponent(gcsv(d.dataset.dl)))}
+});
+document.addEventListener('change',e=>{const a=e.target.closest('[data-ann]');if(a)setAnn(a.dataset.id,a.dataset.ann,a.value)});
+document.addEventListener('input',e=>{const a=e.target.closest('textarea[data-ann]');if(a)setAnn(a.dataset.id,'note',a.value)});
+$('#bAnnOut').onclick=()=>{if(!D)return;copyText(JSON.stringify({schema:'parrymatrix.assetmap-annotations/1',case:D.case?.id||null,annotations:ann},null,1),'Annotations')};
+$('#bAnnIn').onclick=()=>{if(!D)return;const ta=document.createElement('textarea');ta.placeholder='Paste annotations JSON';modal('Paste annotations',ta,[['Merge in',()=>{try{const j=JSON.parse(ta.value);const a=j.annotations||j;let n=0;for(const [k,v] of Object.entries(a))if(N.has(k)&&v&&typeof v==='object'){ann[k]={tag:TAGS[v.tag]?v.tag:'',note:String(v.note||'')};n++}saveAnn();closeModal();render();toast(`Merged ${n} annotation(s).`)}catch(err){toast('Not valid annotations JSON.')}},1]])};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();else if(document.activeElement===$('#q')){setQ('');$('#q').blur()}}
+  if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
+const stage=$('#stage');
+addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('drop')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)stage.classList.remove('drop')});
+addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');readFile(e.dataTransfer.files[0])});
+const restyle=()=>{C=palette();if(cy){cy.style(styles(C));applyLens()}else legend();if(D){kpis();gaps()}};
+const themeObs=new MutationObserver(restyle);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',restyle)}catch(e){}
+// the graph area changes size when the header or a banner above it grows (hub details arrive after the first draw):
+// tell Cytoscape, or clicks land where nodes used to be
+try{new ResizeObserver(()=>{if(cy)cy.resize()}).observe($('#cy'))}catch(e){}
+
+/*<!--HUB-->*/
+
+/* ---------- start ---------- */
+C=palette();
+if(typeof cytoscape==='undefined'){$('#empty').innerHTML='<div><h2>Graph library failed to load</h2></div>'}
+else{try{cytoscape.use(cytoscapeFcose)}catch(e){console.warn('fcose unavailable, falling back to cose',e)}
+  legend();syncControls();
+  hubBoot().then(on=>{if(!on&&$('#sample').textContent.trim().length>2)loadSample()});}
+}
+</script>
+</body></html>

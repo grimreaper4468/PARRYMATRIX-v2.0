@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://parrymatrix.local/assetmap-1.schema.json",
+  "title": "parrymatrix.assetmap/1",
+  "description": "Asset map exported by PARRYMATRIX (Assets & telemetry -> Export map JSON / Publish to map). See ASSETMAP_SCHEMA.md. Unknown properties are allowed so newer exporters stay readable.",
+  "type": "object",
+  "required": ["schema", "case", "nodes", "edges"],
+  "properties": {
+    "schema": { "const": "parrymatrix.assetmap/1" },
+    "exported": { "type": "string" },
+    "case": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "name": { "type": ["string", "null"] },
+        "customer": { "type": ["string", "null"] },
+        "analyst": { "type": ["string", "null"] },
+        "octiCaseId": {
+          "description": "Optional. The OpenCTI Incident Response case this PARRYMATRIX case is bound to.",
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "customerSlug": {
+          "description": "Optional. The customer slug used for the cust:<slug> label and System names (<host> (<slug>)).",
+          "type": ["string", "null"],
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,39}$"
+        }
+      }
+    },
+    "source": { "type": "object" },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "dataSourceEquivalents": { "type": "boolean" },
+        "networkPassthrough": { "type": "boolean" },
+        "edrCoversNative": { "type": "boolean" },
+        "subtechniquesInherit": { "type": "boolean" },
+        "environmentPlatforms": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "summary": { "type": "object" },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "name": { "type": "string" },
+          "group": { "type": "string" },
+          "layer": { "enum": ["endpoint", "network", "cloud"] }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 200000,
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "properties": {
+          "id": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^(subnet|host|ip|sensor):" },
+          "type": { "enum": ["subnet", "host", "ip", "sensor"] },
+          "label": { "type": ["string", "null"] },
+          "names": { "type": "array", "items": { "type": "string" } },
+          "ips": { "type": "array", "items": { "type": "string" } },
+          "telemetry": { "type": "array", "items": { "type": "string" } },
+          "onWire": { "type": "array", "items": { "type": "string" } },
+          "roles": { "type": "array", "items": { "type": "string" } },
+          "coverage": { "type": ["string", "null"] },
+          "platform": { "type": ["string", "null"] },
+          "keyTerrain": { "type": ["object", "null"] },
+          "visibility": { "type": ["object", "null"] }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 1000000,
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "type"],
+        "properties": {
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "type": { "type": "string" }
+        }
+      }
+    },
+    "keyTerrain": { "type": "array", "items": { "type": "object" } },
+    "highValueTtps": { "type": "array", "items": { "type": "object" } },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}

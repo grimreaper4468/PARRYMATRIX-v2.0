@@ -1,0 +1,52 @@
+[project]
+name = "parry"
+version = "1.0.0"
+description = "PARRY hub: PARRYMATRIX + network map + OpenCTI, on one analyst laptop"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+dependencies = [
+  "fastapi>=0.110,<1",
+  "uvicorn[standard]>=0.29,<1",
+  "httpx>=0.27,<1",
+  "python-dotenv>=1.0",
+  "platformdirs>=4.0",
+  "keyring>=24.0",
+  "cryptography>=42.0",
+  "jsonschema>=4.20",
+]
+
+[project.scripts]
+parry = "hub.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "graphql-core>=3.2,<3.4",
+  "playwright>=1.45",
+]
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["hub"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"PARRYMATRIX.html" = "hub/static/PARRYMATRIX.html"
+"map/dist/map.html" = "hub/static/map.html"
+"assetmap-1.schema.json" = "hub/static/assetmap-1.schema.json"
+
+[tool.hatch.build.targets.sdist]
+include = ["hub", "map", "scoring", "tools", "tests", "PARRYMATRIX.html", "assetmap-1.schema.json", "build.py",
+           "README.md", "CONVENTIONS.md", "ASSETMAP_SCHEMA.md", ".env.example"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "e2e: browser end-to-end tests (Playwright + Chromium)",
+  "scale: large synthetic data, slower",
+]
+addopts = "-ra"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

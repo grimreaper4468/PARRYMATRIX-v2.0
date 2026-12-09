@@ -1,0 +1,25 @@
+# secrets and local config
+.env
+certs/*
+!certs/README.txt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# generated / exported data (may contain customer hostnames and IPs)
+assetmap-*.json
+!assetmap-1.schema.json
+tests/docs*.json
+tests/result*.json
+*.png
+
+# hub
+.venv/
+/dist/
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+tests/**/docs.json

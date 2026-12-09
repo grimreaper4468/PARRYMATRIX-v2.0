@@ -1,0 +1,21 @@
+services:
+  hub:
+    build: .
+    image: parry:latest
+    container_name: parry
+    env_file: .env
+    environment:
+      - STATIC_DIR=/static                                   # serve the mounted pages (edit without rebuilding)
+    ports:
+      - "127.0.0.1:8443:8443"                                # this laptop only - change deliberately to share
+    volumes:
+      - ./PARRYMATRIX.html:/static/PARRYMATRIX.html:ro
+      - ./map/dist/map.html:/static/map.html:ro
+      - ./assetmap-1.schema.json:/static/assetmap-1.schema.json:ro
+      - ./certs:/certs:ro                                    # Elastic / OpenCTI CAs
+      - parry-data:/data                                     # hub.db, local CA (keep it on an encrypted disk)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"                  # reach an ES / OpenCTI / model server on this machine
+    restart: unless-stopped
+volumes:
+  parry-data:

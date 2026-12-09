@@ -1,0 +1,6906 @@
+{
+ "schema": "parrymatrix.assetmap/1",
+ "exported": "2026-12-02T08:59:00Z",
+ "case": {
+  "id": "IR-2026-114",
+  "name": "Example Corp ransomware precursor",
+  "customer": "Example Corp (synthetic)",
+  "analyst": "sample"
+ },
+ "source": {
+  "cluster": "ir-elastic-01",
+  "fetched": "2026-12-02T08:51:00Z",
+  "from": "2026-11-24T23:59:00Z",
+  "to": "2026-12-01T23:59:00Z",
+  "hostIndices": "logs-*,winlogbeat-*",
+  "netIndices": "logs-zeek*,logs-panw*,logs-suricata*",
+  "cidrs": [
+   "10.10.1.0/24",
+   "10.10.2.0/24",
+   "10.10.3.0/24",
+   "10.20.0.0/24",
+   "10.30.5.0/24",
+   "192.168.50.0/24",
+   "10.40.0.0/24",
+   "172.16.100.0/24"
+  ],
+  "subnetV4": 24,
+  "subnetV6": 64
+ },
+ "settings": {
+  "dataSourceEquivalents": true,
+  "networkPassthrough": true,
+  "edrCoversNative": true,
+  "environmentPlatforms": [
+   "Windows",
+   "Linux",
+   "macOS"
+  ],
+  "subtechniquesInherit": true
+ },
+ "summary": {
+  "agent_hosts": 38,
+  "forwarded_hosts": 61,
+  "est_endpoints": 124,
+  "ips": 156,
+  "managed_ips": 42,
+  "forwarded_ips": 64,
+  "unmanaged_ips": 52,
+  "conflict_ips": 4,
+  "wire_ips": 129,
+  "subnets": 8,
+  "observers": 3,
+  "cats_present": [
+   "auditd",
+   "dns",
+   "edr",
+   "flow",
+   "fw",
+   "linsys",
+   "macul",
+   "nsmcontent",
+   "pwsh",
+   "sysmon",
+   "winsec"
+  ],
+  "per_cat": {
+   "flow": {
+    "hosts": 0,
+    "ips": 75
+   },
+   "fw": {
+    "hosts": 0,
+    "ips": 123
+   },
+   "dns": {
+    "hosts": 0,
+    "ips": 66
+   },
+   "nsmcontent": {
+    "hosts": 0,
+    "ips": 65
+   },
+   "edr": {
+    "hosts": 29,
+    "ips": 0
+   },
+   "sysmon": {
+    "hosts": 27,
+    "ips": 0
+   },
+   "pwsh": {
+    "hosts": 1,
+    "ips": 0
+   },
+   "winsec": {
+    "hosts": 100,
+    "ips": 0
+   },
+   "linsys": {
+    "hosts": 14,
+    "ips": 0
+   },
+   "auditd": {
+    "hosts": 5,
+    "ips": 0
+   },
+   "macul": {
+    "hosts": 3,
+    "ips": 0
+   }
+  }
+ },
+ "categories": [
+  {
+   "key": "sysmon",
+   "name": "Sysmon (Windows)",
+   "group": "Windows",
+   "layer": "endpoint"
+  },
+  {
+   "key": "winsec",
+   "name": "Windows Security log (4624/4688/4769…)",
+   "group": "Windows",
+   "layer": "endpoint"
+  },
+  {
+   "key": "pwsh",
+   "name": "PowerShell logging (4103/4104)",
+   "group": "Windows",
+   "layer": "endpoint"
+  },
+  {
+   "key": "edr",
+   "name": "EDR telemetry (Defender for Endpoint, CrowdStrike, S1…)",
+   "group": "Endpoint (any OS)",
+   "layer": "endpoint"
+  },
+  {
+   "key": "auditd",
+   "name": "Linux auditd",
+   "group": "Linux",
+   "layer": "endpoint"
+  },
+  {
+   "key": "linsys",
+   "name": "Linux syslog / journald / auth / cron",
+   "group": "Linux",
+   "layer": "endpoint"
+  },
+  {
+   "key": "macul",
+   "name": "macOS Unified Log & syslog",
+   "group": "macOS",
+   "layer": "endpoint"
+  },
+  {
+   "key": "flow",
+   "name": "Network flow / Zeek conn (NSM)",
+   "group": "Network",
+   "layer": "network"
+  },
+  {
+   "key": "nsmcontent",
+   "name": "IDS / packet content / TLS inspection / WLAN",
+   "group": "Network",
+   "layer": "network"
+  },
+  {
+   "key": "fw",
+   "name": "Firewall logs",
+   "group": "Network",
+   "layer": "network"
+  },
+  {
+   "key": "dns",
+   "name": "DNS query logs",
+   "group": "Network",
+   "layer": "network"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "subnet:172.16.100.0/24",
+   "type": "subnet",
+   "cidr": "172.16.100.0/24",
+   "counts": {
+    "ips": 19,
+    "agent": 4,
+    "forwarded": 3,
+    "dark": 10,
+    "conflict": 2,
+    "onWire": 17
+   },
+   "onWirePct": 89,
+   "telemetry": [
+    "fw",
+    "nsmcontent",
+    "flow",
+    "dns"
+   ],
+   "sensorIds": [
+    "sensor:pa-fw01"
+   ]
+  },
+  {
+   "id": "subnet:10.40.0.0/24",
+   "type": "subnet",
+   "cidr": "10.40.0.0/24",
+   "counts": {
+    "ips": 9,
+    "agent": 6,
+    "forwarded": 3,
+    "dark": 0,
+    "conflict": 0,
+    "onWire": 9
+   },
+   "onWirePct": 100,
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "sensorIds": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ]
+  },
+  {
+   "id": "subnet:192.168.50.0/24",
+   "type": "subnet",
+   "cidr": "192.168.50.0/24",
+   "counts": {
+    "ips": 12,
+    "agent": 4,
+    "forwarded": 2,
+    "dark": 6,
+    "conflict": 0,
+    "onWire": 2
+   },
+   "onWirePct": 17,
+   "telemetry": [],
+   "sensorIds": []
+  },
+  {
+   "id": "subnet:10.30.5.0/24",
+   "type": "subnet",
+   "cidr": "10.30.5.0/24",
+   "counts": {
+    "ips": 9,
+    "agent": 0,
+    "forwarded": 0,
+    "dark": 9,
+    "conflict": 0,
+    "onWire": 0
+   },
+   "onWirePct": 0,
+   "telemetry": [],
+   "sensorIds": []
+  },
+  {
+   "id": "subnet:10.20.0.0/24",
+   "type": "subnet",
+   "cidr": "10.20.0.0/24",
+   "counts": {
+    "ips": 7,
+    "agent": 1,
+    "forwarded": 3,
+    "dark": 3,
+    "conflict": 0,
+    "onWire": 7
+   },
+   "onWirePct": 100,
+   "telemetry": [
+    "fw",
+    "nsmcontent"
+   ],
+   "sensorIds": [
+    "sensor:pa-fw01",
+    "sensor:suricata-dmz"
+   ]
+  },
+  {
+   "id": "subnet:10.10.3.0/24",
+   "type": "subnet",
+   "cidr": "10.10.3.0/24",
+   "counts": {
+    "ips": 40,
+    "agent": 2,
+    "forwarded": 28,
+    "dark": 9,
+    "conflict": 1,
+    "onWire": 35
+   },
+   "onWirePct": 88,
+   "telemetry": [
+    "fw"
+   ],
+   "sensorIds": [
+    "sensor:pa-fw01"
+   ]
+  },
+  {
+   "id": "subnet:10.10.2.0/24",
+   "type": "subnet",
+   "cidr": "10.10.2.0/24",
+   "counts": {
+    "ips": 56,
+    "agent": 21,
+    "forwarded": 20,
+    "dark": 14,
+    "conflict": 1,
+    "onWire": 56
+   },
+   "onWirePct": 100,
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "sensorIds": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ]
+  },
+  {
+   "id": "subnet:10.10.1.0/24",
+   "type": "subnet",
+   "cidr": "10.10.1.0/24",
+   "counts": {
+    "ips": 12,
+    "agent": 6,
+    "forwarded": 5,
+    "dark": 1,
+    "conflict": 0,
+    "onWire": 12
+   },
+   "onWirePct": 100,
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "sensorIds": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ]
+  },
+  {
+   "id": "host:dc01",
+   "type": "host",
+   "label": "DC01",
+   "names": [
+    "DC01",
+    "dc01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.10"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "pwsh",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.powershell_operational",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": {
+    "label": "Domain controller (primary)"
+   },
+   "visibility": {
+    "platforms": [
+     "Windows"
+    ],
+    "attackVisiblePct": 83,
+    "caseTtps": {
+     "visible": 6,
+     "partial": 1,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 8,
+     "partial": 2,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T02:19:57Z",
+   "lastSeen": "2026-12-01T19:09:52Z",
+   "docs": 2900000
+  },
+  {
+   "id": "host:dc02",
+   "type": "host",
+   "label": "DC02",
+   "names": [
+    "DC02",
+    "dc02.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.11"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": {
+    "label": "Domain controller"
+   },
+   "visibility": {
+    "platforms": [
+     "Windows"
+    ],
+    "attackVisiblePct": 68,
+    "caseTtps": {
+     "visible": 5,
+     "partial": 2,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 7,
+     "partial": 3,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T16:10:37Z",
+   "lastSeen": "2026-12-01T04:22:01Z",
+   "docs": 1700000
+  },
+  {
+   "id": "host:fs01",
+   "type": "host",
+   "label": "FS01",
+   "names": [
+    "FS01",
+    "fs01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.20"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": {
+    "label": "Finance file share"
+   },
+   "visibility": {
+    "platforms": [
+     "Windows"
+    ],
+    "attackVisiblePct": 13,
+    "caseTtps": {
+     "visible": 0,
+     "partial": 7,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 0,
+     "partial": 9,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T02:32:04Z",
+   "lastSeen": "2026-12-01T17:13:40Z",
+   "docs": 396061
+  },
+  {
+   "id": "host:sql-fin01",
+   "type": "host",
+   "label": "SQL-FIN01",
+   "names": [
+    "SQL-FIN01",
+    "sql-fin01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.30"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows Server 2019 Standard",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": {
+    "label": "Finance ERP database"
+   },
+   "visibility": {
+    "platforms": [
+     "Windows"
+    ],
+    "attackVisiblePct": 17,
+    "caseTtps": {
+     "visible": 0,
+     "partial": 7,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 1,
+     "partial": 9,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T12:38:40Z",
+   "lastSeen": "2026-12-01T05:30:19Z",
+   "docs": 230219
+  },
+  {
+   "id": "host:wec01",
+   "type": "host",
+   "label": "WEC01",
+   "names": [
+    "WEC01",
+    "wec01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.40"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [
+    "log collector"
+   ],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T05:31:30Z",
+   "lastSeen": "2026-12-01T11:32:42Z",
+   "docs": 160994
+  },
+  {
+   "id": "host:exch01",
+   "type": "host",
+   "label": "EXCH01",
+   "names": [
+    "EXCH01",
+    "exch01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.25"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows Server 2019 Standard",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:25:30Z",
+   "lastSeen": "2026-12-01T05:17:06Z",
+   "docs": 340850
+  },
+  {
+   "id": "host:app01",
+   "type": "host",
+   "label": "APP01",
+   "names": [
+    "APP01",
+    "app01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.51"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T18:12:08Z",
+   "lastSeen": "2026-12-01T17:04:36Z",
+   "docs": 54446
+  },
+  {
+   "id": "host:app02",
+   "type": "host",
+   "label": "APP02",
+   "names": [
+    "APP02",
+    "app02.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.52"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T01:27:20Z",
+   "lastSeen": "2026-12-01T07:07:56Z",
+   "docs": 233369
+  },
+  {
+   "id": "host:app03",
+   "type": "host",
+   "label": "APP03",
+   "names": [
+    "APP03",
+    "app03.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.53"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:20:15Z",
+   "lastSeen": "2026-12-01T21:03:31Z",
+   "docs": 72581
+  },
+  {
+   "id": "host:app04",
+   "type": "host",
+   "label": "APP04",
+   "names": [
+    "APP04",
+    "app04.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.54"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows Server 2022 Datacenter",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T21:39:38Z",
+   "lastSeen": "2026-12-01T18:44:55Z",
+   "docs": 372325
+  },
+  {
+   "id": "host:print01",
+   "type": "host",
+   "label": "PRINT01",
+   "names": [
+    "PRINT01",
+    "print01.corp.example.local"
+   ],
+   "ips": [
+    "10.10.1.60"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows Server 2016 Standard",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [
+    "no endpoint telemetry"
+   ],
+   "agents": [],
+   "datasets": [],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:15:02Z",
+   "lastSeen": "2026-12-01T07:09:05Z",
+   "docs": 140543
+  },
+  {
+   "id": "host:syslog01",
+   "type": "host",
+   "label": "SYSLOG01",
+   "names": [
+    "SYSLOG01",
+    "syslog01.corp.example.local"
+   ],
+   "ips": [
+    "192.168.50.10"
+   ],
+   "ipSource": "host.ip",
+   "os": "Ubuntu 22.04.4 LTS",
+   "platform": "Linux",
+   "coverage": "agent",
+   "telemetry": [
+    "auditd",
+    "linsys"
+   ],
+   "onWire": [],
+   "roles": [
+    "log collector"
+   ],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "auditd.log",
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:47:18Z",
+   "lastSeen": "2026-12-01T17:12:30Z",
+   "docs": 82416
+  },
+  {
+   "id": "host:sec-zeek01",
+   "type": "host",
+   "label": "SEC-ZEEK01",
+   "names": [
+    "SEC-ZEEK01",
+    "sec-zeek01.corp.example.local"
+   ],
+   "ips": [
+    "192.168.50.11"
+   ],
+   "ipSource": "host.ip",
+   "os": "Rocky Linux 9.3",
+   "platform": "Linux",
+   "coverage": "agent",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [],
+   "roles": [
+    "sensor/collector"
+   ],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T09:36:37Z",
+   "lastSeen": "2026-12-01T13:50:09Z",
+   "docs": 62915
+  },
+  {
+   "id": "host:esx01",
+   "type": "host",
+   "label": "ESX01",
+   "names": [
+    "ESX01",
+    "esx01.corp.example.local"
+   ],
+   "ips": [
+    "192.168.50.21"
+   ],
+   "ipSource": "resolved",
+   "os": "VMware ESXi 8.0",
+   "platform": "",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [],
+   "roles": [
+    "no endpoint telemetry"
+   ],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:33:09Z",
+   "lastSeen": "2026-12-01T07:08:39Z",
+   "docs": 271067
+  },
+  {
+   "id": "host:esx02",
+   "type": "host",
+   "label": "ESX02",
+   "names": [
+    "ESX02",
+    "esx02.corp.example.local"
+   ],
+   "ips": [
+    "192.168.50.22"
+   ],
+   "ipSource": "resolved",
+   "os": "VMware ESXi 8.0",
+   "platform": "",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [],
+   "roles": [
+    "no endpoint telemetry"
+   ],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:15:12Z",
+   "lastSeen": "2026-12-01T22:35:17Z",
+   "docs": 343656
+  },
+  {
+   "id": "host:web01",
+   "type": "host",
+   "label": "WEB01",
+   "names": [
+    "WEB01",
+    "web01.corp.example.local"
+   ],
+   "ips": [
+    "10.20.0.10"
+   ],
+   "ipSource": "host.ip",
+   "os": "Ubuntu 22.04.4 LTS",
+   "platform": "Linux",
+   "coverage": "agent",
+   "telemetry": [
+    "auditd",
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "auditd.log",
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T10:17:32Z",
+   "lastSeen": "2026-12-01T08:43:09Z",
+   "docs": 318646
+  },
+  {
+   "id": "host:web02",
+   "type": "host",
+   "label": "WEB02",
+   "names": [
+    "WEB02",
+    "web02.corp.example.local"
+   ],
+   "ips": [
+    "10.20.0.11"
+   ],
+   "ipSource": "resolved",
+   "os": "Ubuntu 20.04.6 LTS",
+   "platform": "Linux",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:14:16Z",
+   "lastSeen": "2026-12-01T09:04:43Z",
+   "docs": 306461
+  },
+  {
+   "id": "host:vpn01",
+   "type": "host",
+   "label": "VPN01",
+   "names": [
+    "VPN01",
+    "vpn01.corp.example.local"
+   ],
+   "ips": [
+    "10.20.0.5",
+    "172.16.100.1"
+   ],
+   "ipSource": "resolved",
+   "os": "Ubuntu 22.04.4 LTS",
+   "platform": "Linux",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": {
+    "label": "Remote access VPN"
+   },
+   "visibility": {
+    "platforms": [
+     "Linux"
+    ],
+    "attackVisiblePct": 7,
+    "caseTtps": {
+     "visible": 1,
+     "partial": 2,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 1,
+     "partial": 2,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T17:35:00Z",
+   "lastSeen": "2026-12-01T15:52:07Z",
+   "docs": 178428
+  },
+  {
+   "id": "host:mailrelay01",
+   "type": "host",
+   "label": "MAILRELAY01",
+   "names": [
+    "MAILRELAY01",
+    "mailrelay01.corp.example.local"
+   ],
+   "ips": [
+    "10.20.0.25"
+   ],
+   "ipSource": "resolved",
+   "os": "Debian 12",
+   "platform": "Linux",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T14:29:50Z",
+   "lastSeen": "2026-12-01T15:10:46Z",
+   "docs": 219993
+  },
+  {
+   "id": "host:dev-lnx01",
+   "type": "host",
+   "label": "DEV-LNX01",
+   "names": [
+    "DEV-LNX01",
+    "dev-lnx01.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.11"
+   ],
+   "ipSource": "host.ip",
+   "os": "Ubuntu 24.04.1 LTS",
+   "platform": "Linux",
+   "coverage": "agent",
+   "telemetry": [
+    "auditd",
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "auditd.log",
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T07:47:48Z",
+   "lastSeen": "2026-12-01T11:10:51Z",
+   "docs": 200870
+  },
+  {
+   "id": "host:dev-lnx02",
+   "type": "host",
+   "label": "DEV-LNX02",
+   "names": [
+    "DEV-LNX02",
+    "dev-lnx02.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.12"
+   ],
+   "ipSource": "host.ip",
+   "os": "Ubuntu 24.04.1 LTS",
+   "platform": "Linux",
+   "coverage": "agent",
+   "telemetry": [
+    "auditd",
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "auditd.log",
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:30:37Z",
+   "lastSeen": "2026-12-01T13:38:49Z",
+   "docs": 246952
+  },
+  {
+   "id": "host:dev-lnx03",
+   "type": "host",
+   "label": "DEV-LNX03",
+   "names": [
+    "DEV-LNX03",
+    "dev-lnx03.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.13"
+   ],
+   "ipSource": "host.ip",
+   "os": "Ubuntu 24.04.1 LTS",
+   "platform": "Linux",
+   "coverage": "agent",
+   "telemetry": [
+    "auditd",
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "auditd.log",
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T10:49:26Z",
+   "lastSeen": "2026-12-01T11:10:44Z",
+   "docs": 264251
+  },
+  {
+   "id": "host:dev-lnx04",
+   "type": "host",
+   "label": "DEV-LNX04",
+   "names": [
+    "DEV-LNX04",
+    "dev-lnx04.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.14"
+   ],
+   "ipSource": "resolved",
+   "os": "Ubuntu 24.04.1 LTS",
+   "platform": "Linux",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:14:52Z",
+   "lastSeen": "2026-12-01T09:03:45Z",
+   "docs": 157934
+  },
+  {
+   "id": "host:dev-lnx05",
+   "type": "host",
+   "label": "DEV-LNX05",
+   "names": [
+    "DEV-LNX05",
+    "dev-lnx05.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.15"
+   ],
+   "ipSource": "resolved",
+   "os": "Ubuntu 24.04.1 LTS",
+   "platform": "Linux",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:10:30Z",
+   "lastSeen": "2026-12-01T08:07:45Z",
+   "docs": 176635
+  },
+  {
+   "id": "host:dev-lnx06",
+   "type": "host",
+   "label": "DEV-LNX06",
+   "names": [
+    "DEV-LNX06",
+    "dev-lnx06.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.16"
+   ],
+   "ipSource": "resolved",
+   "os": "Ubuntu 24.04.1 LTS",
+   "platform": "Linux",
+   "coverage": "forwarded",
+   "telemetry": [
+    "linsys"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.syslog"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:45:26Z",
+   "lastSeen": "2026-12-01T07:35:54Z",
+   "docs": 43772
+  },
+  {
+   "id": "host:mbp-dev01",
+   "type": "host",
+   "label": "MBP-DEV01",
+   "names": [
+    "MBP-DEV01",
+    "mbp-dev01.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.101"
+   ],
+   "ipSource": "host.ip",
+   "os": "macOS 15.1",
+   "platform": "macOS",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "macul"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.process",
+    "unifiedlogs.log"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T21:32:09Z",
+   "lastSeen": "2026-12-01T06:23:52Z",
+   "docs": 390780
+  },
+  {
+   "id": "host:mbp-dev02",
+   "type": "host",
+   "label": "MBP-DEV02",
+   "names": [
+    "MBP-DEV02",
+    "mbp-dev02.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.102"
+   ],
+   "ipSource": "host.ip",
+   "os": "macOS 15.1",
+   "platform": "macOS",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "macul"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.process",
+    "unifiedlogs.log"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:11:37Z",
+   "lastSeen": "2026-12-01T07:44:39Z",
+   "docs": 250363
+  },
+  {
+   "id": "host:mbp-dev03",
+   "type": "host",
+   "label": "MBP-DEV03",
+   "names": [
+    "MBP-DEV03",
+    "mbp-dev03.corp.example.local"
+   ],
+   "ips": [
+    "10.40.0.103"
+   ],
+   "ipSource": "host.ip",
+   "os": "macOS 15.1",
+   "platform": "macOS",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "macul"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.process",
+    "unifiedlogs.log"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T22:51:55Z",
+   "lastSeen": "2026-12-01T14:53:02Z",
+   "docs": 222422
+  },
+  {
+   "id": "host:ws-001",
+   "type": "host",
+   "label": "WS-001",
+   "names": [
+    "WS-001",
+    "ws-001.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.21"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:06:25Z",
+   "lastSeen": "2026-12-01T23:54:30Z",
+   "docs": 281714
+  },
+  {
+   "id": "host:ws-002",
+   "type": "host",
+   "label": "WS-002",
+   "names": [
+    "WS-002",
+    "ws-002.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.22",
+    "172.16.100.42"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:43:41Z",
+   "lastSeen": "2026-12-01T04:57:47Z",
+   "docs": 24991
+  },
+  {
+   "id": "host:ws-003",
+   "type": "host",
+   "label": "WS-003",
+   "names": [
+    "WS-003",
+    "ws-003.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.23"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T18:55:07Z",
+   "lastSeen": "2026-12-01T06:33:01Z",
+   "docs": 119950
+  },
+  {
+   "id": "host:ws-004",
+   "type": "host",
+   "label": "WS-004",
+   "names": [
+    "WS-004",
+    "ws-004.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.24",
+    "172.16.100.44"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:34:55Z",
+   "lastSeen": "2026-12-01T16:34:35Z",
+   "docs": 104016
+  },
+  {
+   "id": "host:ws-005",
+   "type": "host",
+   "label": "WS-005",
+   "names": [
+    "WS-005",
+    "ws-005.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.25"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T20:41:35Z",
+   "lastSeen": "2026-12-01T22:00:10Z",
+   "docs": 293069
+  },
+  {
+   "id": "host:ws-006",
+   "type": "host",
+   "label": "WS-006",
+   "names": [
+    "WS-006",
+    "ws-006.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.26"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:41:13Z",
+   "lastSeen": "2026-12-01T08:34:02Z",
+   "docs": 296059
+  },
+  {
+   "id": "host:ws-007",
+   "type": "host",
+   "label": "WS-007",
+   "names": [
+    "WS-007",
+    "ws-007.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.27",
+    "172.16.100.47"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T18:23:47Z",
+   "lastSeen": "2026-12-01T10:35:16Z",
+   "docs": 321527
+  },
+  {
+   "id": "host:ws-008",
+   "type": "host",
+   "label": "WS-008",
+   "names": [
+    "WS-008",
+    "ws-008.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.28"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:38:09Z",
+   "lastSeen": "2026-11-28T21:16:20Z",
+   "docs": 62673
+  },
+  {
+   "id": "host:ws-009",
+   "type": "host",
+   "label": "WS-009",
+   "names": [
+    "WS-009",
+    "ws-009.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.29"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:14:56Z",
+   "lastSeen": "2026-12-01T18:41:11Z",
+   "docs": 243172
+  },
+  {
+   "id": "host:ws-010",
+   "type": "host",
+   "label": "WS-010",
+   "names": [
+    "WS-010",
+    "ws-010.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.30"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T09:28:33Z",
+   "lastSeen": "2026-12-01T17:29:21Z",
+   "docs": 89311
+  },
+  {
+   "id": "host:ws-011",
+   "type": "host",
+   "label": "WS-011",
+   "names": [
+    "WS-011",
+    "ws-011.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.31",
+    "172.16.100.51"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T08:26:10Z",
+   "lastSeen": "2026-12-01T09:28:11Z",
+   "docs": 193470
+  },
+  {
+   "id": "host:ws-012",
+   "type": "host",
+   "label": "WS-012",
+   "names": [
+    "WS-012",
+    "ws-012.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.32"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T00:44:09Z",
+   "lastSeen": "2026-12-01T16:16:26Z",
+   "docs": 152608
+  },
+  {
+   "id": "host:ws-013",
+   "type": "host",
+   "label": "WS-013",
+   "names": [
+    "WS-013",
+    "ws-013.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.33"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T01:30:38Z",
+   "lastSeen": "2026-12-01T15:59:26Z",
+   "docs": 236702
+  },
+  {
+   "id": "host:ws-014",
+   "type": "host",
+   "label": "WS-014",
+   "names": [
+    "WS-014",
+    "ws-014.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.34"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T19:29:42Z",
+   "lastSeen": "2026-12-01T17:55:11Z",
+   "docs": 212742
+  },
+  {
+   "id": "host:ws-015",
+   "type": "host",
+   "label": "WS-015",
+   "names": [
+    "WS-015",
+    "ws-015.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.35"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T10:00:01Z",
+   "lastSeen": "2026-12-01T04:10:38Z",
+   "docs": 4650
+  },
+  {
+   "id": "host:ws-016",
+   "type": "host",
+   "label": "WS-016",
+   "names": [
+    "WS-016",
+    "ws-016.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.36"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:04:22Z",
+   "lastSeen": "2026-12-01T14:38:14Z",
+   "docs": 391628
+  },
+  {
+   "id": "host:ws-017",
+   "type": "host",
+   "label": "WS-017",
+   "names": [
+    "WS-017",
+    "ws-017.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.37"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:10:00Z",
+   "lastSeen": "2026-11-28T03:39:01Z",
+   "docs": 108540
+  },
+  {
+   "id": "host:ws-018",
+   "type": "host",
+   "label": "WS-018",
+   "names": [
+    "WS-018",
+    "ws-018.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.38"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T08:27:40Z",
+   "lastSeen": "2026-12-01T09:19:08Z",
+   "docs": 129481
+  },
+  {
+   "id": "host:ws-019",
+   "type": "host",
+   "label": "WS-019",
+   "names": [
+    "WS-019",
+    "ws-019.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.39"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T14:03:03Z",
+   "lastSeen": "2026-12-01T18:13:59Z",
+   "docs": 71345
+  },
+  {
+   "id": "host:ws-020",
+   "type": "host",
+   "label": "WS-020",
+   "names": [
+    "WS-020",
+    "ws-020.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.40",
+    "172.16.100.60"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T05:42:32Z",
+   "lastSeen": "2026-12-01T18:46:40Z",
+   "docs": 66638
+  },
+  {
+   "id": "host:ws-021",
+   "type": "host",
+   "label": "WS-021",
+   "names": [
+    "WS-021",
+    "ws-021.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.41"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T03:30:43Z",
+   "lastSeen": "2026-12-01T09:07:44Z",
+   "docs": 14885
+  },
+  {
+   "id": "host:ws-022",
+   "type": "host",
+   "label": "WS-022",
+   "names": [
+    "WS-022",
+    "ws-022.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.42"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:51:28Z",
+   "lastSeen": "2026-12-01T19:44:12Z",
+   "docs": 111818
+  },
+  {
+   "id": "host:ws-023",
+   "type": "host",
+   "label": "WS-023",
+   "names": [
+    "WS-023",
+    "ws-023.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.43"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:21:15Z",
+   "lastSeen": "2026-12-01T13:43:51Z",
+   "docs": 212616
+  },
+  {
+   "id": "host:ws-024",
+   "type": "host",
+   "label": "WS-024",
+   "names": [
+    "WS-024",
+    "ws-024.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.44",
+    "172.16.100.64"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:09:45Z",
+   "lastSeen": "2026-12-01T16:51:16Z",
+   "docs": 260990
+  },
+  {
+   "id": "host:ws-025",
+   "type": "host",
+   "label": "WS-025",
+   "names": [
+    "WS-025",
+    "ws-025.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.45"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T22:48:32Z",
+   "lastSeen": "2026-12-01T06:08:42Z",
+   "docs": 381475
+  },
+  {
+   "id": "host:ws-026",
+   "type": "host",
+   "label": "WS-026",
+   "names": [
+    "WS-026",
+    "ws-026.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.46"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:20:21Z",
+   "lastSeen": "2026-12-01T16:49:33Z",
+   "docs": 55734
+  },
+  {
+   "id": "host:ws-027",
+   "type": "host",
+   "label": "WS-027",
+   "names": [
+    "WS-027",
+    "ws-027.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.47"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:04:41Z",
+   "lastSeen": "2026-12-01T15:50:30Z",
+   "docs": 12686
+  },
+  {
+   "id": "host:ws-028",
+   "type": "host",
+   "label": "WS-028",
+   "names": [
+    "WS-028",
+    "ws-028.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.48"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T20:20:25Z",
+   "lastSeen": "2026-12-01T17:58:54Z",
+   "docs": 238140
+  },
+  {
+   "id": "host:ws-029",
+   "type": "host",
+   "label": "WS-029",
+   "names": [
+    "WS-029",
+    "ws-029.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.49"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:55:19Z",
+   "lastSeen": "2026-12-01T08:01:08Z",
+   "docs": 203508
+  },
+  {
+   "id": "host:ws-030",
+   "type": "host",
+   "label": "WS-030",
+   "names": [
+    "WS-030",
+    "ws-030.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.50"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T00:04:40Z",
+   "lastSeen": "2026-12-01T10:41:17Z",
+   "docs": 243246
+  },
+  {
+   "id": "host:ws-031",
+   "type": "host",
+   "label": "WS-031",
+   "names": [
+    "WS-031",
+    "ws-031.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.51"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:51:41Z",
+   "lastSeen": "2026-12-01T17:56:20Z",
+   "docs": 151906
+  },
+  {
+   "id": "host:ws-032",
+   "type": "host",
+   "label": "WS-032",
+   "names": [
+    "WS-032",
+    "ws-032.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.52"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T05:52:24Z",
+   "lastSeen": "2026-12-01T05:28:25Z",
+   "docs": 188971
+  },
+  {
+   "id": "host:ws-033",
+   "type": "host",
+   "label": "WS-033",
+   "names": [
+    "WS-033",
+    "ws-033.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.53"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:01:57Z",
+   "lastSeen": "2026-12-01T20:50:46Z",
+   "docs": 311119
+  },
+  {
+   "id": "host:ws-034",
+   "type": "host",
+   "label": "WS-034",
+   "names": [
+    "WS-034",
+    "ws-034.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.54"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:28:28Z",
+   "lastSeen": "2026-11-27T15:04:43Z",
+   "docs": 169471
+  },
+  {
+   "id": "host:ws-035",
+   "type": "host",
+   "label": "WS-035",
+   "names": [
+    "WS-035",
+    "ws-035.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.55"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:46:20Z",
+   "lastSeen": "2026-12-01T13:46:45Z",
+   "docs": 280736
+  },
+  {
+   "id": "host:ws-036",
+   "type": "host",
+   "label": "WS-036",
+   "names": [
+    "WS-036",
+    "ws-036.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.56"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:01:02Z",
+   "lastSeen": "2026-12-01T22:56:32Z",
+   "docs": 398014
+  },
+  {
+   "id": "host:ws-037",
+   "type": "host",
+   "label": "WS-037",
+   "names": [
+    "WS-037",
+    "ws-037.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.57"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T01:10:58Z",
+   "lastSeen": "2026-12-01T12:30:13Z",
+   "docs": 330858
+  },
+  {
+   "id": "host:ws-038",
+   "type": "host",
+   "label": "WS-038",
+   "names": [
+    "WS-038",
+    "ws-038.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.58"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:18:07Z",
+   "lastSeen": "2026-12-01T22:30:01Z",
+   "docs": 211088
+  },
+  {
+   "id": "host:ws-039",
+   "type": "host",
+   "label": "WS-039",
+   "names": [
+    "WS-039",
+    "ws-039.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.59"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "flow",
+    "dns"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T03:16:13Z",
+   "lastSeen": "2026-12-01T18:57:13Z",
+   "docs": 383859
+  },
+  {
+   "id": "host:ws-040",
+   "type": "host",
+   "label": "WS-040",
+   "names": [
+    "WS-040",
+    "ws-040.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.60"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T13:02:09Z",
+   "lastSeen": "2026-12-01T14:12:50Z",
+   "docs": 341055
+  },
+  {
+   "id": "host:ws-041",
+   "type": "host",
+   "label": "WS-041",
+   "names": [
+    "WS-041",
+    "ws-041.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.11"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T08:23:08Z",
+   "lastSeen": "2026-11-28T23:46:59Z",
+   "docs": 217404
+  },
+  {
+   "id": "host:ws-042",
+   "type": "host",
+   "label": "WS-042",
+   "names": [
+    "WS-042",
+    "ws-042.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.12"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:48:02Z",
+   "lastSeen": "2026-12-01T20:34:56Z",
+   "docs": 176912
+  },
+  {
+   "id": "host:ws-043",
+   "type": "host",
+   "label": "WS-043",
+   "names": [
+    "WS-043",
+    "ws-043.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.13"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:12:02Z",
+   "lastSeen": "2026-12-01T08:58:56Z",
+   "docs": 389809
+  },
+  {
+   "id": "host:ws-044",
+   "type": "host",
+   "label": "WS-044",
+   "names": [
+    "WS-044",
+    "ws-044.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.14"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:51:14Z",
+   "lastSeen": "2026-12-01T17:58:10Z",
+   "docs": 54211
+  },
+  {
+   "id": "host:ws-045",
+   "type": "host",
+   "label": "WS-045",
+   "names": [
+    "WS-045",
+    "ws-045.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.15"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:09:16Z",
+   "lastSeen": "2026-12-01T09:37:05Z",
+   "docs": 144709
+  },
+  {
+   "id": "host:ws-046",
+   "type": "host",
+   "label": "WS-046",
+   "names": [
+    "WS-046",
+    "ws-046.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.16"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T03:48:27Z",
+   "lastSeen": "2026-11-27T02:06:45Z",
+   "docs": 120314
+  },
+  {
+   "id": "host:ws-047",
+   "type": "host",
+   "label": "WS-047",
+   "names": [
+    "WS-047",
+    "ws-047.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.17"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:51:37Z",
+   "lastSeen": "2026-11-26T06:11:32Z",
+   "docs": 114734
+  },
+  {
+   "id": "host:ws-048",
+   "type": "host",
+   "label": "WS-048",
+   "names": [
+    "WS-048",
+    "ws-048.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.18"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:47:31Z",
+   "lastSeen": "2026-12-01T15:58:16Z",
+   "docs": 23243
+  },
+  {
+   "id": "host:ws-049",
+   "type": "host",
+   "label": "WS-049",
+   "names": [
+    "WS-049",
+    "ws-049.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.19"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T05:50:52Z",
+   "lastSeen": "2026-11-26T21:35:16Z",
+   "docs": 338418
+  },
+  {
+   "id": "host:ws-050",
+   "type": "host",
+   "label": "WS-050",
+   "names": [
+    "WS-050",
+    "ws-050.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.20"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T21:58:36Z",
+   "lastSeen": "2026-12-01T18:06:12Z",
+   "docs": 69264
+  },
+  {
+   "id": "host:ws-051",
+   "type": "host",
+   "label": "WS-051",
+   "names": [
+    "WS-051",
+    "ws-051.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.21"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T09:50:59Z",
+   "lastSeen": "2026-12-01T12:57:07Z",
+   "docs": 125043
+  },
+  {
+   "id": "host:ws-052",
+   "type": "host",
+   "label": "WS-052",
+   "names": [
+    "WS-052",
+    "ws-052.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.22"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T20:16:08Z",
+   "lastSeen": "2026-11-26T08:38:35Z",
+   "docs": 174925
+  },
+  {
+   "id": "host:ws-053",
+   "type": "host",
+   "label": "WS-053",
+   "names": [
+    "WS-053",
+    "ws-053.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.23"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T13:56:47Z",
+   "lastSeen": "2026-11-28T00:36:19Z",
+   "docs": 115417
+  },
+  {
+   "id": "host:ws-054",
+   "type": "host",
+   "label": "WS-054",
+   "names": [
+    "WS-054",
+    "ws-054.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.24"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T00:44:59Z",
+   "lastSeen": "2026-12-01T13:27:28Z",
+   "docs": 184702
+  },
+  {
+   "id": "host:ws-055",
+   "type": "host",
+   "label": "WS-055",
+   "names": [
+    "WS-055",
+    "ws-055.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.25"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:50:36Z",
+   "lastSeen": "2026-12-01T15:20:48Z",
+   "docs": 394563
+  },
+  {
+   "id": "host:ws-056",
+   "type": "host",
+   "label": "WS-056",
+   "names": [
+    "WS-056",
+    "ws-056.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.26"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:50:05Z",
+   "lastSeen": "2026-12-01T15:06:56Z",
+   "docs": 383662
+  },
+  {
+   "id": "host:ws-057",
+   "type": "host",
+   "label": "WS-057",
+   "names": [
+    "WS-057",
+    "ws-057.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.27"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:05:58Z",
+   "lastSeen": "2026-12-01T09:54:26Z",
+   "docs": 192379
+  },
+  {
+   "id": "host:ws-058",
+   "type": "host",
+   "label": "WS-058",
+   "names": [
+    "WS-058",
+    "ws-058.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.28"
+   ],
+   "ipSource": "host.ip",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "agent",
+   "telemetry": [
+    "edr",
+    "winsec",
+    "sysmon"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [
+    "elastic-agent",
+    "endpoint"
+   ],
+   "datasets": [
+    "endpoint.events.network",
+    "endpoint.events.process",
+    "system.security",
+    "windows.sysmon_operational"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T19:09:31Z",
+   "lastSeen": "2026-12-01T20:50:46Z",
+   "docs": 279242
+  },
+  {
+   "id": "host:ws-059",
+   "type": "host",
+   "label": "WS-059",
+   "names": [
+    "WS-059",
+    "ws-059.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.29"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:34:36Z",
+   "lastSeen": "2026-12-01T20:14:36Z",
+   "docs": 265940
+  },
+  {
+   "id": "host:ws-060",
+   "type": "host",
+   "label": "WS-060",
+   "names": [
+    "WS-060",
+    "ws-060.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.30"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:15:39Z",
+   "lastSeen": "2026-12-01T23:43:38Z",
+   "docs": 37113
+  },
+  {
+   "id": "host:ws-061",
+   "type": "host",
+   "label": "WS-061",
+   "names": [
+    "WS-061",
+    "ws-061.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.31"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T00:32:43Z",
+   "lastSeen": "2026-12-01T23:46:06Z",
+   "docs": 308429
+  },
+  {
+   "id": "host:ws-062",
+   "type": "host",
+   "label": "WS-062",
+   "names": [
+    "WS-062",
+    "ws-062.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.32"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T21:48:38Z",
+   "lastSeen": "2026-12-01T09:50:57Z",
+   "docs": 285291
+  },
+  {
+   "id": "host:ws-063",
+   "type": "host",
+   "label": "WS-063",
+   "names": [
+    "WS-063",
+    "ws-063.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.33"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:43:39Z",
+   "lastSeen": "2026-12-01T10:28:28Z",
+   "docs": 159881
+  },
+  {
+   "id": "host:ws-064",
+   "type": "host",
+   "label": "WS-064",
+   "names": [
+    "WS-064",
+    "ws-064.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.34"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T01:27:04Z",
+   "lastSeen": "2026-11-26T10:36:22Z",
+   "docs": 364472
+  },
+  {
+   "id": "host:ws-065",
+   "type": "host",
+   "label": "WS-065",
+   "names": [
+    "WS-065",
+    "ws-065.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.35"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:57:59Z",
+   "lastSeen": "2026-12-01T07:47:56Z",
+   "docs": 49594
+  },
+  {
+   "id": "host:ws-066",
+   "type": "host",
+   "label": "WS-066",
+   "names": [
+    "WS-066",
+    "ws-066.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.36"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T19:21:13Z",
+   "lastSeen": "2026-12-01T13:01:11Z",
+   "docs": 334138
+  },
+  {
+   "id": "host:ws-067",
+   "type": "host",
+   "label": "WS-067",
+   "names": [
+    "WS-067",
+    "ws-067.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.37"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T22:30:41Z",
+   "lastSeen": "2026-12-01T14:34:44Z",
+   "docs": 314253
+  },
+  {
+   "id": "host:ws-068",
+   "type": "host",
+   "label": "WS-068",
+   "names": [
+    "WS-068",
+    "ws-068.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.38"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T07:31:27Z",
+   "lastSeen": "2026-12-01T09:54:02Z",
+   "docs": 375287
+  },
+  {
+   "id": "host:ws-069",
+   "type": "host",
+   "label": "WS-069",
+   "names": [
+    "WS-069",
+    "ws-069.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.39"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:50:29Z",
+   "lastSeen": "2026-12-01T04:05:21Z",
+   "docs": 231252
+  },
+  {
+   "id": "host:ws-070",
+   "type": "host",
+   "label": "WS-070",
+   "names": [
+    "WS-070",
+    "ws-070.corp.example.local"
+   ],
+   "ips": [
+    "10.10.3.40"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 11 Enterprise 23H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T01:21:05Z",
+   "lastSeen": "2026-12-01T21:52:20Z",
+   "docs": 74725
+  },
+  {
+   "id": "host:ws-017-old",
+   "type": "host",
+   "label": "WS-017-OLD",
+   "names": [
+    "WS-017-OLD",
+    "ws-017-old.corp.example.local"
+   ],
+   "ips": [
+    "10.10.2.200"
+   ],
+   "ipSource": "resolved",
+   "os": "Windows 10 Enterprise 22H2",
+   "platform": "Windows",
+   "coverage": "forwarded",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "roles": [],
+   "agents": [],
+   "datasets": [
+    "system.security"
+   ],
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T08:38:45Z",
+   "lastSeen": "2026-11-26T07:06:44Z",
+   "docs": 267941
+  },
+  {
+   "id": "sensor:pa-fw01",
+   "type": "sensor",
+   "label": "PA-FW01",
+   "sensorType": "firewall",
+   "vendor": "Palo Alto Networks PAN-OS",
+   "ips": [
+    "192.168.50.1"
+   ],
+   "telemetry": [
+    "fw"
+   ],
+   "datasets": [
+    "panw.panos"
+   ],
+   "firstSeen": "2026-11-25T13:31:36Z",
+   "lastSeen": "2026-12-01T13:44:00Z",
+   "docs": 18171329
+  },
+  {
+   "id": "sensor:suricata-dmz",
+   "type": "sensor",
+   "label": "SURICATA-DMZ",
+   "sensorType": "ids",
+   "vendor": "OISF Suricata",
+   "ips": [
+    "192.168.50.12"
+   ],
+   "telemetry": [
+    "nsmcontent"
+   ],
+   "datasets": [
+    "suricata.eve"
+   ],
+   "firstSeen": "2026-11-25T14:15:02Z",
+   "lastSeen": "2026-12-01T23:54:25Z",
+   "docs": 29898193
+  },
+  {
+   "id": "ip:10.30.5.21",
+   "type": "ip",
+   "ip": "10.30.5.21",
+   "label": "OT-HMI-01",
+   "names": [
+    "OT-HMI-01"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [
+    "DC01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": {
+    "label": "Plant HMI (line 1)"
+   },
+   "visibility": {
+    "platforms": [
+     "Windows",
+     "Linux",
+     "macOS"
+    ],
+    "attackVisiblePct": 11,
+    "caseTtps": {
+     "visible": 0,
+     "partial": 7,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 0,
+     "partial": 9,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T02:12:30Z",
+   "lastSeen": "2026-12-01T16:45:32Z",
+   "docs": 280
+  },
+  {
+   "id": "ip:10.30.5.22",
+   "type": "ip",
+   "ip": "10.30.5.22",
+   "label": "OT-HMI-02",
+   "names": [
+    "OT-HMI-02"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [
+    "DC01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T14:53:23Z",
+   "lastSeen": "2026-12-01T09:19:45Z",
+   "docs": 599
+  },
+  {
+   "id": "ip:10.30.5.23",
+   "type": "ip",
+   "ip": "10.30.5.23",
+   "label": "OT-HIST01",
+   "names": [
+    "OT-HIST01"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [
+    "DC01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T14:58:26Z",
+   "lastSeen": "2026-12-01T23:43:10Z",
+   "docs": 630
+  },
+  {
+   "id": "ip:10.30.5.30",
+   "type": "ip",
+   "ip": "10.30.5.30",
+   "label": "plc-gw01",
+   "names": [
+    "plc-gw01"
+   ],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T00:22:58Z",
+   "lastSeen": "2026-12-01T07:46:26Z",
+   "docs": 629
+  },
+  {
+   "id": "ip:10.30.5.31",
+   "type": "ip",
+   "ip": "10.30.5.31",
+   "label": "10.30.5.31",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:17:27Z",
+   "lastSeen": "2026-12-01T18:15:38Z",
+   "docs": 240
+  },
+  {
+   "id": "ip:10.30.5.40",
+   "type": "ip",
+   "ip": "10.30.5.40",
+   "label": "10.30.5.40",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T09:39:06Z",
+   "lastSeen": "2026-12-01T09:23:39Z",
+   "docs": 389
+  },
+  {
+   "id": "ip:10.30.5.41",
+   "type": "ip",
+   "ip": "10.30.5.41",
+   "label": "10.30.5.41",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T01:16:53Z",
+   "lastSeen": "2026-12-01T16:21:03Z",
+   "docs": 862
+  },
+  {
+   "id": "ip:10.30.5.42",
+   "type": "ip",
+   "ip": "10.30.5.42",
+   "label": "10.30.5.42",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T03:30:39Z",
+   "lastSeen": "2026-12-01T17:25:21Z",
+   "docs": 297
+  },
+  {
+   "id": "ip:10.30.5.50",
+   "type": "ip",
+   "ip": "10.30.5.50",
+   "label": "10.30.5.50",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:49:56Z",
+   "lastSeen": "2026-12-01T21:18:43Z",
+   "docs": 453
+  },
+  {
+   "id": "ip:192.168.50.2",
+   "type": "ip",
+   "ip": "192.168.50.2",
+   "label": "core-sw01",
+   "names": [
+    "core-sw01"
+   ],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": "CORE-SW01",
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T07:03:06Z",
+   "lastSeen": "2026-12-01T23:11:35Z",
+   "docs": 31597
+  },
+  {
+   "id": "ip:192.168.50.3",
+   "type": "ip",
+   "ip": "192.168.50.3",
+   "label": "core-sw02",
+   "names": [
+    "core-sw02"
+   ],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": "CORE-SW02",
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T03:37:37Z",
+   "lastSeen": "2026-12-01T07:06:04Z",
+   "docs": 40591
+  },
+  {
+   "id": "ip:192.168.50.30",
+   "type": "ip",
+   "ip": "192.168.50.30",
+   "label": "idrac-esx01",
+   "names": [
+    "idrac-esx01"
+   ],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T14:15:00Z",
+   "lastSeen": "2026-12-01T07:10:18Z",
+   "docs": 54956
+  },
+  {
+   "id": "ip:192.168.50.31",
+   "type": "ip",
+   "ip": "192.168.50.31",
+   "label": "idrac-esx02",
+   "names": [
+    "idrac-esx02"
+   ],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T20:18:08Z",
+   "lastSeen": "2026-12-01T20:40:27Z",
+   "docs": 16027
+  },
+  {
+   "id": "ip:192.168.50.32",
+   "type": "ip",
+   "ip": "192.168.50.32",
+   "label": "ilo-backup01",
+   "names": [
+    "ilo-backup01"
+   ],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T07:47:21Z",
+   "lastSeen": "2026-12-01T09:37:41Z",
+   "docs": 47295
+  },
+  {
+   "id": "ip:192.168.50.40",
+   "type": "ip",
+   "ip": "192.168.50.40",
+   "label": "192.168.50.40",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:44:12Z",
+   "lastSeen": "2026-12-01T07:34:06Z",
+   "docs": 38540
+  },
+  {
+   "id": "ip:10.10.2.199",
+   "type": "ip",
+   "ip": "10.10.2.199",
+   "label": "10.10.2.199",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:11:24Z",
+   "lastSeen": "2026-12-01T15:34:31Z",
+   "docs": 6881
+  },
+  {
+   "id": "ip:10.10.2.187",
+   "type": "ip",
+   "ip": "10.10.2.187",
+   "label": "10.10.2.187",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T22:48:12Z",
+   "lastSeen": "2026-12-01T22:22:30Z",
+   "docs": 9542
+  },
+  {
+   "id": "ip:10.10.2.194",
+   "type": "ip",
+   "ip": "10.10.2.194",
+   "label": "10.10.2.194",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T09:39:42Z",
+   "lastSeen": "2026-12-01T04:18:34Z",
+   "docs": 936
+  },
+  {
+   "id": "ip:10.10.2.204",
+   "type": "ip",
+   "ip": "10.10.2.204",
+   "label": "10.10.2.204",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T11:50:32Z",
+   "lastSeen": "2026-12-01T09:33:14Z",
+   "docs": 7837
+  },
+  {
+   "id": "ip:10.10.2.230",
+   "type": "ip",
+   "ip": "10.10.2.230",
+   "label": "10.10.2.230",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T16:01:17Z",
+   "lastSeen": "2026-12-01T05:36:50Z",
+   "docs": 4901
+  },
+  {
+   "id": "ip:10.10.2.224",
+   "type": "ip",
+   "ip": "10.10.2.224",
+   "label": "10.10.2.224",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T08:37:09Z",
+   "lastSeen": "2026-12-01T16:24:32Z",
+   "docs": 11135
+  },
+  {
+   "id": "ip:10.10.2.201",
+   "type": "ip",
+   "ip": "10.10.2.201",
+   "label": "10.10.2.201",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:45:17Z",
+   "lastSeen": "2026-12-01T04:02:52Z",
+   "docs": 3173
+  },
+  {
+   "id": "ip:10.10.2.155",
+   "type": "ip",
+   "ip": "10.10.2.155",
+   "label": "10.10.2.155",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T03:26:22Z",
+   "lastSeen": "2026-12-01T11:27:37Z",
+   "docs": 2655
+  },
+  {
+   "id": "ip:10.10.2.225",
+   "type": "ip",
+   "ip": "10.10.2.225",
+   "label": "10.10.2.225",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T18:56:17Z",
+   "lastSeen": "2026-12-01T06:53:19Z",
+   "docs": 4577
+  },
+  {
+   "id": "ip:10.10.2.151",
+   "type": "ip",
+   "ip": "10.10.2.151",
+   "label": "10.10.2.151",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:18:06Z",
+   "lastSeen": "2026-12-01T06:04:35Z",
+   "docs": 5633
+  },
+  {
+   "id": "ip:10.10.2.167",
+   "type": "ip",
+   "ip": "10.10.2.167",
+   "label": "10.10.2.167",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:06:10Z",
+   "lastSeen": "2026-12-01T18:57:00Z",
+   "docs": 2812
+  },
+  {
+   "id": "ip:10.10.2.215",
+   "type": "ip",
+   "ip": "10.10.2.215",
+   "label": "10.10.2.215",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:33:21Z",
+   "lastSeen": "2026-12-01T16:48:44Z",
+   "docs": 5845
+  },
+  {
+   "id": "ip:10.10.2.223",
+   "type": "ip",
+   "ip": "10.10.2.223",
+   "label": "10.10.2.223",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:31:20Z",
+   "lastSeen": "2026-12-01T21:23:05Z",
+   "docs": 10968
+  },
+  {
+   "id": "ip:10.10.2.198",
+   "type": "ip",
+   "ip": "10.10.2.198",
+   "label": "10.10.2.198",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T08:59:52Z",
+   "lastSeen": "2026-12-01T05:53:59Z",
+   "docs": 1968
+  },
+  {
+   "id": "ip:10.10.3.169",
+   "type": "ip",
+   "ip": "10.10.3.169",
+   "label": "10.10.3.169",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "DC01",
+    "DC02"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:19:45Z",
+   "lastSeen": "2026-12-01T21:36:33Z",
+   "docs": 37154
+  },
+  {
+   "id": "ip:10.10.3.151",
+   "type": "ip",
+   "ip": "10.10.3.151",
+   "label": "10.10.3.151",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "DC01",
+    "DC02"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T17:13:06Z",
+   "lastSeen": "2026-12-01T14:46:31Z",
+   "docs": 17078
+  },
+  {
+   "id": "ip:10.10.3.103",
+   "type": "ip",
+   "ip": "10.10.3.103",
+   "label": "ws-097",
+   "names": [
+    "ws-097"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T13:24:11Z",
+   "lastSeen": "2026-12-01T22:49:51Z",
+   "docs": 19155
+  },
+  {
+   "id": "ip:10.10.3.138",
+   "type": "ip",
+   "ip": "10.10.3.138",
+   "label": "ws-094",
+   "names": [
+    "ws-094"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "DC01",
+    "DC02"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:04:39Z",
+   "lastSeen": "2026-12-01T08:17:25Z",
+   "docs": 54005
+  },
+  {
+   "id": "ip:10.10.3.114",
+   "type": "ip",
+   "ip": "10.10.3.114",
+   "label": "ws-094",
+   "names": [
+    "ws-094"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "DC01",
+    "DC02"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T19:10:38Z",
+   "lastSeen": "2026-12-01T19:14:17Z",
+   "docs": 38988
+  },
+  {
+   "id": "ip:10.10.3.143",
+   "type": "ip",
+   "ip": "10.10.3.143",
+   "label": "10.10.3.143",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T20:09:57Z",
+   "lastSeen": "2026-12-01T10:20:27Z",
+   "docs": 55664
+  },
+  {
+   "id": "ip:10.10.3.160",
+   "type": "ip",
+   "ip": "10.10.3.160",
+   "label": "ws-096",
+   "names": [
+    "ws-096"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:11:19Z",
+   "lastSeen": "2026-12-01T05:30:30Z",
+   "docs": 13975
+  },
+  {
+   "id": "ip:10.10.3.123",
+   "type": "ip",
+   "ip": "10.10.3.123",
+   "label": "ws-087",
+   "names": [
+    "ws-087"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "DC01",
+    "DC02"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:51:33Z",
+   "lastSeen": "2026-12-01T16:12:57Z",
+   "docs": 25717
+  },
+  {
+   "id": "ip:10.10.3.156",
+   "type": "ip",
+   "ip": "10.10.3.156",
+   "label": "ws-091",
+   "names": [
+    "ws-091"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [
+    "DC01",
+    "DC02"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:34:55Z",
+   "lastSeen": "2026-12-01T08:59:57Z",
+   "docs": 20348
+  },
+  {
+   "id": "ip:10.20.0.40",
+   "type": "ip",
+   "ip": "10.20.0.40",
+   "label": "unknown-web03",
+   "names": [
+    "unknown-web03"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "sensor:suricata-dmz"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T14:50:55Z",
+   "lastSeen": "2026-12-01T23:41:12Z",
+   "docs": 124199
+  },
+  {
+   "id": "ip:10.20.0.41",
+   "type": "ip",
+   "ip": "10.20.0.41",
+   "label": "10.20.0.41",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "nsmcontent"
+   ],
+   "onWire": [
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:suricata-dmz"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T00:05:06Z",
+   "lastSeen": "2026-12-01T21:15:57Z",
+   "docs": 20400
+  },
+  {
+   "id": "ip:10.20.0.99",
+   "type": "ip",
+   "ip": "10.20.0.99",
+   "label": "10.20.0.99",
+   "names": [],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "sensor:suricata-dmz"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T05:19:28Z",
+   "lastSeen": "2026-12-01T21:02:51Z",
+   "docs": 76158
+  },
+  {
+   "id": "ip:10.10.1.70",
+   "type": "ip",
+   "ip": "10.10.1.70",
+   "label": "backup01",
+   "names": [
+    "backup01"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "onWire": [
+    "fw",
+    "flow",
+    "dns",
+    "nsmcontent"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01",
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [
+    "DC01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": {
+    "label": "Backup server (Veeam)"
+   },
+   "visibility": {
+    "platforms": [
+     "Windows",
+     "Linux",
+     "macOS"
+    ],
+    "attackVisiblePct": 16,
+    "caseTtps": {
+     "visible": 0,
+     "partial": 7,
+     "total": 7
+    },
+    "highValueTtps": {
+     "visible": 1,
+     "partial": 9,
+     "total": 10
+    }
+   },
+   "firstSeen": "2026-11-25T10:23:13Z",
+   "lastSeen": "2026-12-01T09:58:01Z",
+   "docs": 88000
+  },
+  {
+   "id": "ip:172.16.100.130",
+   "type": "ip",
+   "ip": "172.16.100.130",
+   "label": "lt-164",
+   "names": [
+    "lt-164"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T12:17:15Z",
+   "lastSeen": "2026-12-01T18:23:28Z",
+   "docs": 39463
+  },
+  {
+   "id": "ip:172.16.100.161",
+   "type": "ip",
+   "ip": "172.16.100.161",
+   "label": "lt-325",
+   "names": [
+    "lt-325"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [
+    "VPN01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:16:52Z",
+   "lastSeen": "2026-12-01T19:13:34Z",
+   "docs": 51932
+  },
+  {
+   "id": "ip:172.16.100.173",
+   "type": "ip",
+   "ip": "172.16.100.173",
+   "label": "lt-138",
+   "names": [
+    "lt-138"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "VPN01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T05:26:24Z",
+   "lastSeen": "2026-12-01T22:54:02Z",
+   "docs": 38558
+  },
+  {
+   "id": "ip:172.16.100.178",
+   "type": "ip",
+   "ip": "172.16.100.178",
+   "label": "lt-231",
+   "names": [
+    "lt-231"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "VPN01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:15:29Z",
+   "lastSeen": "2026-12-01T19:07:50Z",
+   "docs": 21111
+  },
+  {
+   "id": "ip:172.16.100.138",
+   "type": "ip",
+   "ip": "172.16.100.138",
+   "label": "lt-277",
+   "names": [
+    "lt-277"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T22:56:16Z",
+   "lastSeen": "2026-12-01T23:56:08Z",
+   "docs": 1832
+  },
+  {
+   "id": "ip:172.16.100.184",
+   "type": "ip",
+   "ip": "172.16.100.184",
+   "label": "lt-271",
+   "names": [
+    "lt-271"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:14:24Z",
+   "lastSeen": "2026-12-01T19:18:01Z",
+   "docs": 19892
+  },
+  {
+   "id": "ip:172.16.100.148",
+   "type": "ip",
+   "ip": "172.16.100.148",
+   "label": "lt-227",
+   "names": [
+    "lt-227"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "VPN01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T13:50:45Z",
+   "lastSeen": "2026-12-01T08:20:00Z",
+   "docs": 36923
+  },
+  {
+   "id": "ip:172.16.100.137",
+   "type": "ip",
+   "ip": "172.16.100.137",
+   "label": "lt-136",
+   "names": [
+    "lt-136"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T10:20:50Z",
+   "lastSeen": "2026-12-01T20:35:21Z",
+   "docs": 5064
+  },
+  {
+   "id": "ip:172.16.100.198",
+   "type": "ip",
+   "ip": "172.16.100.198",
+   "label": "lt-386",
+   "names": [
+    "lt-386"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T07:23:44Z",
+   "lastSeen": "2026-12-01T07:46:58Z",
+   "docs": 33995
+  },
+  {
+   "id": "ip:172.16.100.142",
+   "type": "ip",
+   "ip": "172.16.100.142",
+   "label": "lt-386",
+   "names": [
+    "lt-386"
+   ],
+   "coverage": "dark",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "VPN01"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T23:17:20Z",
+   "lastSeen": "2026-12-01T16:13:29Z",
+   "docs": 545
+  },
+  {
+   "id": "ip:10.10.2.37",
+   "type": "ip",
+   "ip": "10.10.2.37",
+   "label": "WS-017",
+   "names": [
+    "WS-017",
+    "WS-017-OLD"
+   ],
+   "coverage": "conflict",
+   "telemetry": [
+    "winsec",
+    "flow"
+   ],
+   "onWire": [
+    "flow"
+   ],
+   "seenBy": [
+    "host:sec-zeek01"
+   ],
+   "reportedBy": [
+    "WS-017",
+    "WS-017-OLD"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T02:47:45Z",
+   "lastSeen": "2026-12-01T04:03:38Z",
+   "docs": 87446
+  },
+  {
+   "id": "ip:172.16.100.60",
+   "type": "ip",
+   "ip": "172.16.100.60",
+   "label": "WS-004",
+   "names": [
+    "WS-004",
+    "WS-022"
+   ],
+   "coverage": "conflict",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "WS-004",
+    "WS-022"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T04:04:32Z",
+   "lastSeen": "2026-12-01T20:26:17Z",
+   "docs": 17308
+  },
+  {
+   "id": "ip:172.16.100.61",
+   "type": "ip",
+   "ip": "172.16.100.61",
+   "label": "WS-009",
+   "names": [
+    "WS-009",
+    "WS-031",
+    "WS-038"
+   ],
+   "coverage": "conflict",
+   "telemetry": [
+    "winsec"
+   ],
+   "onWire": [],
+   "seenBy": [],
+   "reportedBy": [
+    "WS-009",
+    "WS-031",
+    "WS-038"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T06:05:38Z",
+   "lastSeen": "2026-12-01T21:00:39Z",
+   "docs": 77179
+  },
+  {
+   "id": "ip:10.10.3.44",
+   "type": "ip",
+   "ip": "10.10.3.44",
+   "label": "WS-052",
+   "names": [
+    "WS-052",
+    "WS-058"
+   ],
+   "coverage": "conflict",
+   "telemetry": [
+    "fw",
+    "winsec"
+   ],
+   "onWire": [
+    "fw"
+   ],
+   "seenBy": [
+    "sensor:pa-fw01"
+   ],
+   "reportedBy": [
+    "WS-052",
+    "WS-058"
+   ],
+   "networkDevice": null,
+   "keyTerrain": null,
+   "visibility": null,
+   "firstSeen": "2026-11-25T15:16:40Z",
+   "lastSeen": "2026-12-01T09:02:32Z",
+   "docs": 84392
+  }
+ ],
+ "edges": [
+  {
+   "source": "host:dc01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dc02",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:fs01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:sql-fin01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:wec01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:exch01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:app01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:app02",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:app03",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:app04",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:print01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:syslog01",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:sec-zeek01",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:esx01",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:esx02",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:web01",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:web02",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:vpn01",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:vpn01",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:mailrelay01",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dev-lnx01",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dev-lnx02",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dev-lnx03",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dev-lnx04",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dev-lnx05",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:dev-lnx06",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:mbp-dev01",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:mbp-dev02",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:mbp-dev03",
+   "target": "subnet:10.40.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-001",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-002",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-002",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-003",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-004",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-004",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-005",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-006",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-007",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-007",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-008",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-009",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-010",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-011",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-011",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-012",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-013",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-014",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-015",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-016",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-017",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-018",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-019",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-020",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-020",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-021",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-022",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-023",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-024",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-024",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-025",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-026",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-027",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-028",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-029",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-030",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-031",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-032",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-033",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-034",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-035",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-036",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-037",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-038",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-039",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-040",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-041",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-042",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-043",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-044",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-045",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-046",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-047",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-048",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-049",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-050",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-051",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-052",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-053",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-054",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-055",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-056",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-057",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-058",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-059",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-060",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-061",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-062",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-063",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-064",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-065",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-066",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-067",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-068",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-069",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-070",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:ws-017-old",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "host:fs01",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:sql-fin01",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:app01",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:app02",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:print01",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:esx01",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:esx02",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:web02",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:vpn01",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:mailrelay01",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:dev-lnx04",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:dev-lnx05",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:dev-lnx06",
+   "target": "host:syslog01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-001",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-002",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-005",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-010",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-011",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-012",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-016",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-017",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-019",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-021",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-022",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-025",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-027",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-028",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-029",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-031",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-032",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-037",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-038",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-041",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-042",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-043",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-044",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-045",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-046",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-047",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-048",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-049",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-050",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-051",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-052",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-053",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-054",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-055",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-057",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-059",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-060",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-061",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-062",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-063",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-064",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-065",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-066",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-067",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-068",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-069",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-070",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "host:ws-017-old",
+   "target": "host:wec01",
+   "type": "forwards_logs_via"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:10.10.2.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:10.10.3.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:10.20.0.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:10.40.0.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "sensor:pa-fw01",
+   "target": "subnet:172.16.100.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "sensor:suricata-dmz",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "sensor:suricata-dmz",
+   "target": "subnet:10.20.0.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "host:sec-zeek01",
+   "target": "subnet:10.10.1.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "host:sec-zeek01",
+   "target": "subnet:10.10.2.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "host:sec-zeek01",
+   "target": "subnet:10.40.0.0/24",
+   "type": "observes"
+  },
+  {
+   "source": "ip:10.30.5.21",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.22",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.23",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.30",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.31",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.40",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.41",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.42",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.30.5.50",
+   "target": "subnet:10.30.5.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:192.168.50.2",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:192.168.50.3",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:192.168.50.30",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:192.168.50.31",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:192.168.50.32",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:192.168.50.40",
+   "target": "subnet:192.168.50.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.199",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.187",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.194",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.204",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.230",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.224",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.201",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.155",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.225",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.151",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.167",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.215",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.223",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.198",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.169",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.151",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.103",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.138",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.114",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.143",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.160",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.123",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.156",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.20.0.40",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.20.0.41",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.20.0.99",
+   "target": "subnet:10.20.0.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.1.70",
+   "target": "subnet:10.10.1.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.130",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.161",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.173",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.178",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.138",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.184",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.148",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.137",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.198",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.142",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.37",
+   "target": "subnet:10.10.2.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.2.37",
+   "target": "host:ws-017",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:10.10.2.37",
+   "target": "host:ws-017-old",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:172.16.100.60",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.60",
+   "target": "host:ws-004",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:172.16.100.60",
+   "target": "host:ws-022",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:172.16.100.61",
+   "target": "subnet:172.16.100.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:172.16.100.61",
+   "target": "host:ws-009",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:172.16.100.61",
+   "target": "host:ws-031",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:172.16.100.61",
+   "target": "host:ws-038",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:10.10.3.44",
+   "target": "subnet:10.10.3.0/24",
+   "type": "in_subnet"
+  },
+  {
+   "source": "ip:10.10.3.44",
+   "target": "host:ws-052",
+   "type": "claimed_by"
+  },
+  {
+   "source": "ip:10.10.3.44",
+   "target": "host:ws-058",
+   "type": "claimed_by"
+  }
+ ],
+ "keyTerrain": [
+  {
+   "key": "h:dc01",
+   "label": "Domain controller (primary)",
+   "found": true,
+   "nodeId": "host:dc01"
+  },
+  {
+   "key": "h:dc02",
+   "label": "Domain controller",
+   "found": true,
+   "nodeId": "host:dc02"
+  },
+  {
+   "key": "h:fs01",
+   "label": "Finance file share",
+   "found": true,
+   "nodeId": "host:fs01"
+  },
+  {
+   "key": "h:sql-fin01",
+   "label": "Finance ERP database",
+   "found": true,
+   "nodeId": "host:sql-fin01"
+  },
+  {
+   "key": "h:vpn01",
+   "label": "Remote access VPN",
+   "found": true,
+   "nodeId": "host:vpn01"
+  },
+  {
+   "key": "h:ot-hmi-01",
+   "label": "Plant HMI (line 1)",
+   "found": true,
+   "nodeId": "ip:10.30.5.21"
+  },
+  {
+   "key": "h:backup01",
+   "label": "Backup server (Veeam)",
+   "found": true,
+   "nodeId": "ip:10.10.1.70"
+  },
+  {
+   "key": "h:hr-payroll01",
+   "label": "HR payroll (SaaS connector)",
+   "found": false,
+   "nodeId": null
+  }
+ ],
+ "highValueTtps": [
+  {
+   "id": "T1003.001",
+   "name": "OS Credential Dumping: LSASS Memory",
+   "inCase": true,
+   "status": "Partial"
+  },
+  {
+   "id": "T1021.002",
+   "name": "Remote Services: SMB/Windows Admin Shares",
+   "inCase": true,
+   "status": "Visible"
+  },
+  {
+   "id": "T1059.001",
+   "name": "Command and Scripting Interpreter: PowerShell",
+   "inCase": true,
+   "status": "Partial"
+  },
+  {
+   "id": "T1047",
+   "name": "Windows Management Instrumentation",
+   "inCase": false,
+   "status": "Partial"
+  },
+  {
+   "id": "T1053.005",
+   "name": "Scheduled Task/Job: Scheduled Task",
+   "inCase": true,
+   "status": "Visible"
+  },
+  {
+   "id": "T1078.002",
+   "name": "Valid Accounts: Domain Accounts",
+   "inCase": true,
+   "status": "Visible"
+  },
+  {
+   "id": "T1486",
+   "name": "Data Encrypted for Impact",
+   "inCase": false,
+   "status": "Blind"
+  },
+  {
+   "id": "T1490",
+   "name": "Inhibit System Recovery",
+   "inCase": true,
+   "status": "Blind"
+  },
+  {
+   "id": "T1071.001",
+   "name": "Application Layer Protocol: Web Protocols",
+   "inCase": false,
+   "status": "Partial"
+  },
+  {
+   "id": "T1567.002",
+   "name": "Exfiltration to Cloud Storage",
+   "inCase": true,
+   "status": "No analytic"
+  }
+ ],
+ "warnings": [
+  "Host terms aggregation hit the 10,000 bucket cap on logs-*; host list may be partial.",
+  "logs-suricata*: 1 of 3 shards failed during fetch."
+ ]
+}
