@@ -41,6 +41,13 @@ def open_file(browser):
     return ctx, pg, errors
 
 
+def menu(pg, selector):
+    """Click an item that lives under a More menu."""
+    if not pg.is_visible(selector):
+        pg.locator(selector).locator("xpath=ancestor::details[1]/summary").click()
+    pg.click(selector)
+
+
 def tabs(pg):
     return [t.strip() for t in pg.locator("#tabs button").all_inner_texts()]
 
@@ -54,7 +61,7 @@ def test_removed_views_are_gone_and_the_rest_works(browser):
     for name in REMOVED:
         assert name not in pg.inner_text("body") and name.replace("&", "&amp;") not in body.split('<script id="data"')[0]
     # every remaining view renders, with and without techniques, and its exports open
-    pg.click("#loadDemo")
+    menu(pg, "#loadDemo")
     for v, head in (("cov", "SIEM visibility"), ("counter", "Countermeasures"), ("assets", "Assets & telemetry"), ("atlas", "AI / ATLAS")):
         pg.click(f'#tabs button[data-v="{v}"]')
         assert pg.locator(".viewhead h2").inner_text() == head
@@ -79,7 +86,7 @@ def test_removed_views_are_gone_and_the_rest_works(browser):
     pg.click('[data-exp="atlasmd"]')
     assert "AI / ATLAS techniques" in pg.input_value("#mText")
     pg.click("#mClose")
-    pg.click("#caseExport")
+    menu(pg, "#caseExport")
     exported = json.loads(pg.input_value("#mText"))
     assert exported["kind"] == "mtx-case" and exported["case"]["state"]["view"] == "atlas"
     assert errors == []
@@ -88,7 +95,7 @@ def test_removed_views_are_gone_and_the_rest_works(browser):
 
 def test_a_v1_case_opened_on_a_removed_view_still_loads(browser):
     ctx, pg, errors = open_file(browser)
-    pg.click("#caseImport")
+    menu(pg, "#caseImport")
     pg.fill("#impText", json.dumps(V1_CASE))
     pg.click("#dBtns button:has-text('Import')")
     assert "Old v1 case" in pg.inner_text("#caseHdr")
@@ -100,7 +107,7 @@ def test_a_v1_case_opened_on_a_removed_view_still_loads(browser):
     pg.reload()
     assert "Old v1 case" in pg.inner_text("#caseHdr") and pg.locator("#tabs button.on").inner_text() == "SIEM visibility"
     # what the analyst logged in v1 is not thrown away: it travels in the export
-    pg.click("#caseExport")
+    menu(pg, "#caseExport")
     case = json.loads(pg.input_value("#mText"))["case"]
     assert case["artifacts"][0]["value"] == "abc123" and case["exec"]["meaning"] == "Analyst's findings text"
     assert case["state"]["view"] == "cov" and "briefMode" not in case["state"] and "somethingNewer" not in case["state"]

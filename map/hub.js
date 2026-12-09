@@ -78,7 +78,7 @@ async function casePicker(){
   const cs=j.cases||[];
   if(!cs.length){emptyMsg('<h2>No asset maps on this hub yet</h2><p class="mut" style="margin:0 0 12px">In PARRYMATRIX: bind the case to OpenCTI (Case details, OpenCTI case), then click Publish to map.</p><a class="lnk" href="/">Open PARRYMATRIX</a>');return}
   if(!D)emptyMsg('<h2>Choose a case</h2><p class="mut" style="margin:0 0 12px">Pick the case whose asset map you want to open.</p><button class="pri2" data-h="pick">Open a case</button>');
-  const box=document.createElement('div');box.className='gt picker';
+  const box=document.createElement('div');box.className='gt picker';box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','Cases on this hub');
   box.innerHTML=`<table><thead><tr><th>Case</th><th>Customer</th><th>OpenCTI case</th><th>Published</th><th class="n">Nodes</th></tr></thead><tbody>${cs.map(c=>
     `<tr${c.published_at?` data-h="case" data-id="${esc(c.id)}"`:''}><td><b>${esc(c.id)}</b><div class="mut">${esc(c.name||'')}</div></td><td>${esc(c.customer||'—')}</td>`+
     `<td>${c.octi_case_id?esc(c.octi_case_name||c.octi_case_id):'<span class="mut">not bound</span>'}</td>`+
@@ -186,8 +186,10 @@ function paintRings(){if(!cy)return;cy.batch(()=>cy.nodes().forEach(e=>{if(e.has
 function ensureIntel(id){const j=HUB.intel.get(id);if(!j||Date.now()-j._at>60000)loadIntel(id,false)}
 const SECK='parry.map.intel.open';
 const secOpen=()=>{try{return new Set(JSON.parse(localStorage.getItem(SECK)||'[]'))}catch(e){return new Set()}};
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.is[data-sec]'))return;const o=secOpen();if(d.open)o.add(d.dataset.sec);else o.delete(d.dataset.sec);
-  try{localStorage.setItem(SECK,JSON.stringify([...o]))}catch(_){}},true);
+// recorded on the analyst's own click (or Enter on the heading), not on the toggle event: the panel is redrawn whenever
+// OpenCTI is re-read, and a redraw must never be mistaken for a choice
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('details.is[data-sec]>summary');if(!s)return;const d=s.parentElement,o=secOpen();
+  if(d.open)o.delete(d.dataset.sec);else o.add(d.dataset.sec);try{localStorage.setItem(SECK,JSON.stringify([...o]))}catch(_){}},true);
 async function loadIntel(id,refresh){
   const n=N.get(id);if(!HUB.binding||!n||(n.type!=='host'&&n.type!=='ip'&&n.type!=='external'))return;
   if(HUB.busy.has(id)&&!refresh)return;
@@ -587,7 +589,7 @@ function paintChains(){
   if(CH.hidden)h+=`<p class="hint">${CH.hidden} step${CH.hidden===1?' is':'s are'} between hosts that are not on this level of the map${st.view==='subnets'?' (not on this asset map)':': pick a chain above to see all of its hosts'}.</p>`;
   if(!n)h+=`<p class="mut">No attack chains in this case yet.${w?' Click <b>Draw chain</b> at the top, name the chain, then click the source host and the target host of the first hop.':''}</p>`;
   else{
-    h+='<div class="gt"><table class="steps"><thead><tr><th class="n">#</th><th>Time (UTC)</th><th>Hop</th><th>Technique</th><th>Visibility</th></tr></thead><tbody>';
+    h+='<div class="gt" tabindex="0" role="region" aria-label="Chain steps"><table class="steps"><thead><tr><th class="n">#</th><th>Time (UTC)</th><th>Hop</th><th>Technique</th><th>Visibility</th></tr></thead><tbody>';
     for(const c of HUB.chains){if(CH.sel&&c.chain!==CH.sel)continue;
       h+=`<tr class="ch"><td colspan="5"><span class="sw2" style="background:${esc(HUB.colors[c.chain]||'#888')}"></span>${esc(c.chain)} · ${c.steps.length} step${c.steps.length===1?'':'s'}</td></tr>`;
       for(const s of c.steps){const v=stepVis(s);

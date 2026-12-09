@@ -1028,7 +1028,7 @@ function gaps(){
   const some=G.filter(g=>g.r.length),none=G.filter(g=>!g.r.length);
   $('#gaps').innerHTML=some.map(g=>`<details class="g" id="g-${g.id}"${g.r.length&&g.bad?' open':''}><summary>${esc(g.t)}<span class="n${g.bad&&g.r.length?' bad':''}">${g.r.length}</span></summary>
     <div class="gact"><button data-csv="${g.id}">Copy CSV</button>${SA?`<button data-dl="${g.id}">Download CSV</button>`:''}</div>
-    <div class="gt"><table><thead><tr>${g.cols.map((c,i)=>`<th${(g.num||[]).includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.r.slice(0,cap).map(r=>`<tr${r[0]?` data-goto="${esc(r[0])}"`:''}>${r.slice(1).map((v,i)=>`<td${(g.num||[]).includes(i)?' class="n"':''}${g.id==='kt'&&v==='NOT SEEN'?' class="redtxt"':''}${g.id==='hv'&&i===3&&/blind|no analytic/i.test(v)?' class="redtxt"':''}>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="gt" tabindex="0" role="region" aria-label="${esc(g.t)}"><table><thead><tr>${g.cols.map((c,i)=>`<th${(g.num||[]).includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.r.slice(0,cap).map(r=>`<tr${r[0]?` data-goto="${esc(r[0])}"`:''}>${r.slice(1).map((v,i)=>`<td${(g.num||[]).includes(i)?' class="n"':''}${g.id==='kt'&&v==='NOT SEEN'?' class="redtxt"':''}${g.id==='hv'&&i===3&&/blind|no analytic/i.test(v)?' class="redtxt"':''}>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     ${g.r.length>cap?`<p class="hint">Showing ${cap} of ${g.r.length}. The CSV has all rows.</p>`:''}</details>`).join('')+(none.length?`<p class="hint">Nothing to report for: ${none.map(g=>esc(g.t.toLowerCase())).join('; ')}.</p>`:'')+(some.length?'':'<p class="mut">No gaps found in this export.</p>');
 }
 const gcsv=id=>{const g=G.find(x=>x.id===id);return csv([g.cols,...g.r.map(r=>r.slice(1))])};
@@ -1167,7 +1167,7 @@ function manualForm(node,preset={}){
 <div data-for="external"><label>IP address or domain<input type="text" id="mfV" maxlength="253" spellcheck="false" placeholder="185.220.101.4 or evil.example"></label>
 <p class="hint" style="margin:0">Attacker infrastructure seen in evidence. Private addresses are internal hosts. ${HUB.on?'In OpenCTI it becomes an IP address or domain observable in the case.':''}</p></div>
 <label>Why are you adding it?<textarea id="mfW" class="short" rows="3" maxlength="2000" placeholder="Where you saw it: the evidence, the ticket, who told you"></textarea></label>
-<p class="err" id="mfE" role="alert" hidden></p>`;
+<p class="err" id="mfE" role="alert" hidden></p><button type="submit" hidden>Save</button>`;
   const kind=()=>ed?(ext?'external':'host'):f.querySelector('[name=mk]:checked').value;
   const swap=()=>{for(const d of $$('[data-for]',f))d.hidden=d.dataset.for!==kind()};
   $$('[name=mk]',f).forEach(r=>r.onchange=swap);
