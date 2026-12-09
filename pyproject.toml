@@ -1,6 +1,6 @@
 [project]
 name = "parry"
-version = "1.0.0"
+version = "2.0.0"
 description = "PARRY hub: PARRYMATRIX + network map + OpenCTI, on one analyst laptop"
 readme = "README.md"
 requires-python = ">=3.10"

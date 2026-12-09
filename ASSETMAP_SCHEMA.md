@@ -33,6 +33,7 @@ Ids are stable across exports of the same data:
 - `host:<key>`, where the key is the lower-cased short host name, e.g. `host:dc01`
 - `ip:<address>`. Only dark and conflict IPs get their own node. An IP owned by a host is listed in that host's `ips` instead.
 - `sensor:<name>`, for network devices and observers such as firewalls and IDS. A host that acts as a sensor (for example a Zeek box) stays a `host:` node and has `sensor/collector` in its `roles`.
+- `ext:<ip or domain>`, for an external address an analyst added on the map (see *Manual nodes*). PARRYMATRIX never writes these.
 
 ## Node types
 
@@ -45,6 +46,9 @@ Ids are stable across exports of the same data:
 | `onWirePct` | 0–100: the share of the subnet's IPs that appear in network telemetry |
 | `telemetry` | Network category keys seen in this subnet |
 | `sensorIds` | Ids of the hosts or sensors whose data covers the subnet |
+
+Optional on a subnet: `site` and `vlan` (strings). PARRYMATRIX does not write them yet; when most subnets of an
+export carry one, the map groups its overview by it instead of by IP prefix.
 
 **`host`**
 
@@ -81,6 +85,26 @@ Ids are stable across exports of the same data:
 | `ips[]`, `telemetry[]`, `datasets[]` | Its addresses, category keys and Elastic datasets |
 | `firstSeen`, `lastSeen`, `docs` | Activity in the queried time window |
 
+## Manual nodes (`"manual": true`)
+
+Nodes an analyst added on the map because the logs do not show them. PARRYMATRIX never writes them. On a hub they
+are stored per case and layered over the published map each time it is read (`GET /api/cases/{id}/assetmap` returns
+the layered map); the map viewer writes them into **Export map JSON**, and reads them back from such a file.
+
+Every manual node has `manual: true`, plus `note` (why it was added, up to 2,000 characters), `addedBy`, `addedAt`,
+and `updatedBy` / `updatedAt` once edited.
+
+| Kind | Shape |
+|---|---|
+| Internal host | `{id: "host:<short name>", type: "host", label, names[], ips[], ipSource: "manual", os, platform, coverage: "manual", telemetry: [], onWire[], roles: ["no endpoint telemetry"], subnet: "<cidr>"}`. `onWire` is filled in when the node is layered: the network category keys of its subnet. It has no telemetry of its own, so that is all it is scored on. |
+| Internal address with no name | the same as an `ip` node: `{id: "ip:<address>", type: "ip", ip, coverage: "manual", onWire[], subnet}` |
+| External address | `{id: "ext:<value>", type: "external", label, value, kind}` where `kind` is `IPv4-Addr`, `IPv6-Addr` or `Domain-Name` (the OpenCTI observable type). No subnet, no edges. Private addresses are refused. |
+| Subnet created for a manual host | an ordinary `subnet` node with `manual: true` and zero counts, when no published subnet holds the host's IP |
+
+A subnet that has manual hosts gets `counts.manual` (how many). Each internal manual node gets an `in_subnet` edge.
+If a published node has the same id as a manual node (the host started shipping logs), the published one is kept and
+the manual one is listed under the top-level key `manualSuperseded: [{id, note, addedBy}]` instead of being drawn.
+
 ## Edge types
 
 | `type` | From → to | Meaning |
@@ -95,7 +119,8 @@ Ids are stable across exports of the same data:
 A chain step's badge (Visible / Partial / Blind / No analytic) scores the step's technique on the target host, or on
 the source host when the target is external, with `scoring/scoring.js`, the module PARRYMATRIX uses:
 
-- categories: a host's `telemetry[]` plus `onWire[]`; an IP's `onWire[]` only;
+- categories: a host's `telemetry[]` plus `onWire[]`; an IP's `onWire[]` only; a manual host's `telemetry[]` is empty,
+  so it is scored on its subnet's network sources (`onWire[]`) alone;
 - platform: `platform`, or `settings.environmentPlatforms` when it is empty, or all three when both are;
 - options: `settings`.
 

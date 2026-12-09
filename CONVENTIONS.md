@@ -2,7 +2,7 @@
 
 The hub and the map depend on these conventions more than on anything else. **OpenCTI is the system of record,
 PARRYMATRIX owns estate and visibility, the map is a lens over both.** The map stores nothing of its own except
-layouts. Agree these as a team before the first engagement (sign-off at the bottom).
+layouts and the hosts analysts add by hand (on the hub, per case, with an audit entry for each change). Agree these as a team before the first engagement (sign-off at the bottom).
 
 ## Why each customer needs its own anchor
 
@@ -19,7 +19,8 @@ Hostname observables are lookup keys only.
 | Host | **System** named `<host> (<cust-slug>)`, e.g. `fs02 (acme)` | `related-to` its Hostname and IP observables. Contained in the case. Description starts with the map node id (`host:fs02`). |
 | Host names and IPs | `Hostname`, `IPv4-Addr`, `IPv6-Addr` observables | Shared across customers by design. Used only to find the System; never labelled or chained directly. |
 | Dark / unowned IP | System named `<ip> (<cust-slug>)`, description `ip:<ip>` | Created only when an analyst links or chains it. |
-| External attacker infra | `IPv4-Addr` / `IPv6-Addr` / `Domain-Name` observable (public values do not collide) | Allowed as the first or last node of a chain. The hub refuses private addresses as External. |
+| External attacker infra | `IPv4-Addr` / `IPv6-Addr` / `Domain-Name` observable (public values do not collide) | Allowed as the first or last node of a chain. The hub refuses private addresses as External. An address kept on the map with **Add host** is the same observable: *Create observable in case* adds it to the case, and it carries no System, IR status or opnotes of its own. |
+| Host added by hand | System named `<host> (<cust-slug>)`, exactly like a host from the logs | Created when an analyst clicks *Create System in case* or uses the host in a chain step. The map node itself lives on the hub, not in OpenCTI; removing it from the map deletes nothing in OpenCTI. |
 | Opnote | **Note** whose refs include the case **and** each System it talks about | The rule: mention a host, attach its System. The map lists notes that break it as *unlinked mentions* with a one-click Attach. Notes written through the hub also get `cust:<slug>`. |
 | IR status | Label on the System: `ir:patient-zero`, `ir:compromised`, `ir:suspicious`, `ir:contained`, `ir:cleared` | One `ir:` label per System at a time. Replaces the viewer's browser annotations (one-time import button). |
 | Attack chain step | `related-to` relationship, source System → target System | `start_time` = first evidence, `stop_time` optional. Labels `attack-chain`, `chain:<name>`, `ttp:<technique id>`. Description = evidence text. Added to the case. |
