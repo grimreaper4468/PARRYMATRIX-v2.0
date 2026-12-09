@@ -10,12 +10,18 @@
 const HUB_ST=['patient-zero','compromised','suspicious','contained','cleared'];
 const HUB={on:false,case:null,user:null,binding:null,unbound:false,model:null,ir:{},linked:new Set(),chains:[],steps:[],
   byStep:new Map(),chainNodes:new Map(),colors:{},intel:new Map(),busy:new Set(),sum:{},pins:{},es:null,poll:null,sel:null,
-  published:null,offline:false,presence:[],timers:{},bk:false};
+  published:null,offline:false,presence:[],timers:{},bk:false,reloading:false,pinAsked:new Set()};
 const CH={sel:'',only:false,draw:false,active:'',src:null,tl:null,play:null,step:null,hidden:0,noPins:false};
 let prefTab='det',cyReady=false,MD=null,SCO=null;
-const VISC={full:'#2e9e5b',part:'#d99a00',blind:'#e8251a',na:'#8a949c',none:'#56616b'};
+/* visibility: a solid colour under white text (the same in both themes), always with its word or its mark */
+const VISK={full:'okS',part:'warnS',blind:'badS',na:'naS',none:'noneS'},VISV={full:'--ok-s',part:'--warn-s',blind:'--bad-s',na:'--na-s',none:'--none-s'};
+const visc=st0=>C[VISK[st0]||'naS'];
 const VISL={full:'Visible',part:'Partial',blind:'Blind',na:'No analytic',none:'No technique'};
-const CHC=['#7a3fc4','#c2187a','#00897b','#ef6c00','#3949ab','#6d4c41','#0277bd','#558b2f','#ad1457','#5e35b1'];
+const VISM={full:'✓',part:'~',blind:'✕',na:'–',none:'?'};
+/* chain colours: ten hues, one set per theme so each stays readable on its background */
+const CHC={light:['#7a3fc4','#c2187a','#00796b','#c75300','#3949ab','#6d4c41','#0277bd','#4d7c2a','#ad1457','#5e35b1'],
+  dark:['#b794f6','#ff7ab8','#4dd0c1','#ffa04d','#8c9eff','#c9a48f','#5cc8ff','#a5d66b','#ff8fb0','#b39dff']};
+const isDark=()=>{const m=String(C.bg||'').match(/\d+(\.\d+)?/g);return !!m&&(+m[0]*.299+ +m[1]*.587+ +m[2]*.114)<128};
 const enc=encodeURIComponent;
 const capi=p=>`/api/cases/${enc(HUB.case)}${p}`;
 const tagOf=id=>HUB.on?HUB.ir[id]:ann[id]?.tag;
@@ -48,7 +54,7 @@ async function hubBoot(){
   if(!h||h.hub!==true)return false;
   HUB.on=true;prefTab='intel';document.body.classList.add('hub');
   HUB.case=new URLSearchParams(location.search).get('case')||null;
-  $('#annN').textContent='';emptyMsg('<h2>Connecting to the hub…</h2>');
+  $('#annN').textContent='';$('#annBox').hidden=true;emptyMsg('<h2>Connecting to the hub…</h2>');
   if(cy)cy.style(styles(C));
   if(!h.user){showLogin();return true}
   HUB.user=h.user;hubStart();return true;
@@ -88,7 +94,7 @@ async function openCase(id){
   try{j=await r.json()}catch(e){}
   if(!r.ok){emptyMsg(`<h2>${esc(id)}: no asset map</h2><p class="mut" style="margin:0 0 12px">${esc((j&&j.detail)||('HTTP '+r.status))}</p><button data-h="pick">Open another case</button>`);return}
   HUB.published={at:r.headers.get('X-Parry-Published-At'),by:r.headers.get('X-Parry-Published-By')};
-  HUB.intel.clear();HUB.sum={};VCTX.clear();HUB.sel=null;HUB.bk=false;HUB.fitChains=true;HUB.loading=true;CH.step=null;CH.src=null;CH.tl=null;tlStop();
+  HUB.intel.clear();HUB.sum={};VCTX.clear();HUB.sel=null;HUB.bk=false;HUB.fitChains=true;HUB.loading=true;HUB.reloading=false;HUB.pinAsked.clear();CH.sel='';CH.step=null;CH.src=null;CH.tl=null;tlStop();
   $('#hubmsg').hidden=true;$('#intel').innerHTML='<p class="mut">Click a host or IP to see what OpenCTI holds on it.</p>';
   await loadPins();
   const nid=new URLSearchParams(location.search).get('node');if(nid)pendingFocus=nid;
@@ -103,6 +109,22 @@ async function hubLoaded(){
   HUB.fitChains=false;HUB.loading=false;
   hubStream();clearInterval(HUB.poll);HUB.poll=setInterval(()=>hubPoll(false),60000);
 }
+async function hubReloadMap(){
+  if(!HUB.case||!D)return;
+  let r,j=null;
+  try{r=await fetch(capi('/assetmap'),{credentials:'same-origin',cache:'no-store'});j=await r.json()}catch(e){return}
+  if(r.status===401){showLogin();return}
+  if(!r.ok||!j)return;
+  VCTX.clear();for(const s of HUB.steps)delete s._v;HUB.intel.clear();
+  HUB.reloading=true;keepView=true;load(j,false);
+  if(HUB.binding){await Promise.all([loadChains(true),loadStatuses(false)])}
+  if(HUB.sel&&N.has(HUB.sel)){$('#det').innerHTML=detailHTML(N.get(HUB.sel));paintIntel(HUB.sel);ensureIntel(HUB.sel)}
+}
+async function hubManualSave(req,node){
+  const r=node?await api('PUT',capi(`/manual-nodes/${enc(node.id)}`),req):await api('POST',capi('/manual-nodes'),req);
+  await hubReloadMap();return r.node;
+}
+async function hubManualRemove(node){await api('DELETE',capi(`/manual-nodes/${enc(node.id)}`));if(HUB.sel===node.id)HUB.sel=null;await hubReloadMap()}
 function paintHub(){
   if(!HUB.on)return;
   const b=HUB.binding,p=HUB.published||{},parts=[];
@@ -127,6 +149,7 @@ function hubStream(){
   on('presence',m=>setPresence(m.users));
   for(const t of ['step.created','step.updated','step.deleted'])on(t,m=>{evtNote(m);soon('chains',()=>loadChains(false))});
   for(const t of ['host.linked','host.status'])on(t,m=>{evtNote(m);soon('stat',()=>loadStatuses(false));if(m.node&&m.node===HUB.sel)soon('intel',()=>loadIntel(HUB.sel,false))});
+  for(const t of ['manual.created','manual.updated','manual.deleted'])on(t,m=>{evtNote(m);if(m.by!==(HUB.user&&HUB.user.name))soon('map',()=>hubReloadMap(),400)});
   for(const t of ['note.created','note.attached'])on(t,m=>{evtNote(m);if([...(m.nodes||[]),m.node].includes(HUB.sel))soon('intel',()=>loadIntel(HUB.sel,false))});
   on('snapshot.published',m=>{const b=$('#hubmsg');b.hidden=false;
     b.innerHTML=`<span>${esc(m.by||'A teammate')} published a new asset map${m.publishedAt?' at '+esc(dt(m.publishedAt)):''}.</span><button data-h="reload">Load it</button><button data-h="hidemsg">Later</button>`});
@@ -137,7 +160,8 @@ function evtNote(m){
   const nm=id=>nameOf(N.get(id))||id||'a host';
   const t={'step.created':`added a step to ${m.chain||'a chain'}`,'step.updated':`edited a step of ${m.chain||'a chain'}`,'step.deleted':'deleted a chain step',
     'host.linked':`linked ${nm(m.node)} to OpenCTI`,'host.status':`set ${nm(m.node)} to ${m.status||'no status'}`,
-    'note.created':'added an opnote','note.attached':`attached a note to ${nm(m.node)}`}[m.type];
+    'note.created':'added an opnote','note.attached':`attached a note to ${nm(m.node)}`,
+    'manual.created':`added ${m.label||'a host'} to the map`,'manual.updated':`edited ${m.label||'a manual host'}`,'manual.deleted':`removed ${m.label||'a manual host'} from the map`}[m.type];
   if(t)toast(`${m.by} ${t}`,3000);
 }
 async function hubPoll(manual){
@@ -156,12 +180,16 @@ async function loadStatuses(refresh){
   paintRings();paintHub();if(/\bir:/i.test(st.q))applyFilter();
 }
 function paintRings(){if(!cy)return;cy.batch(()=>cy.nodes().forEach(e=>{if(e.hasClass('ext')||e.isParent())return;const t=tagOf(e.data('rid'));
-  if(t&&TAGS[t]){e.data('tag',t);e.data('tagc',TAGS[t][1])}else if(e.data('tag'))e.removeData('tag tagc')}))}
+  if(t&&TAGS[t]){if(e.data('tag')!==t)e.data('tag',t)}else if(e.data('tag'))e.removeData('tag')}));legend()}
 
 /* ---------- Intel tab ---------- */
 function ensureIntel(id){const j=HUB.intel.get(id);if(!j||Date.now()-j._at>60000)loadIntel(id,false)}
+const SECK='parry.map.intel.open';
+const secOpen=()=>{try{return new Set(JSON.parse(localStorage.getItem(SECK)||'[]'))}catch(e){return new Set()}};
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.is[data-sec]'))return;const o=secOpen();if(d.open)o.add(d.dataset.sec);else o.delete(d.dataset.sec);
+  try{localStorage.setItem(SECK,JSON.stringify([...o]))}catch(_){}},true);
 async function loadIntel(id,refresh){
-  const n=N.get(id);if(!HUB.binding||!n||(n.type!=='host'&&n.type!=='ip'))return;
+  const n=N.get(id);if(!HUB.binding||!n||(n.type!=='host'&&n.type!=='ip'&&n.type!=='external'))return;
   if(HUB.busy.has(id)&&!refresh)return;
   HUB.busy.add(id);if(HUB.sel===id)paintIntel(id);
   let j;
@@ -169,7 +197,7 @@ async function loadIntel(id,refresh){
   catch(e){if(e.status===401){HUB.busy.delete(id);return}j={node:id,status:'error',detail:e.message,code:e.body&&e.body.code}}
   HUB.busy.delete(id);j._at=Date.now();HUB.intel.set(id,j);
   if(j.status==='offline'&&!HUB.offline){HUB.offline=true;paintHub()}else if(HUB.offline&&j.status!=='offline'&&j.status!=='error'){HUB.offline=false;paintHub()}
-  if(j.status==='linked'){HUB.linked.add(id);const v=(j.intel||{}).irStatus||undefined;if(HUB.ir[id]!==v){if(v)HUB.ir[id]=v;else delete HUB.ir[id];paintRings()}}
+  if(j.status==='linked'&&!j.external){HUB.linked.add(id);const v=(j.intel||{}).irStatus||undefined;if(HUB.ir[id]!==v){if(v)HUB.ir[id]=v;else delete HUB.ir[id];paintRings()}}
   if(HUB.sel===id)paintIntel(id);
 }
 function intelChip(s){return s==='linked'?'<span class="ichip ok">Linked</span>':s==='possible'?'<span class="ichip maybe">Possible matches</span>':
@@ -179,16 +207,23 @@ function paintIntel(id){
   const drawing=CH.draw?`<p class="note">Drawing chain <b>${esc(CH.active||'(unnamed)')}</b>: click the source host, then the target host. Esc stops.</p>`:'';
   if(!n){p.innerHTML=drawing+(String(id||'').startsWith('ext:')?extHTML(id):'<p class="mut">Click a host or IP to see what OpenCTI holds on it.</p>');return}
   let h=drawing+`<h2>${esc(nameOf(n))}</h2><div class="sub">${esc(n.type)} · <code>${esc(n.id)}</code></div>`;
-  if(n.type!=='host'&&n.type!=='ip'){p.innerHTML=h+'<p class="mut">Only hosts and IPs link to OpenCTI. Click one on the map.</p>';return}
+  if(n.type!=='host'&&n.type!=='ip'&&n.type!=='external'){p.innerHTML=h+'<p class="mut">Only hosts and IPs link to OpenCTI. Click one on the map.</p>';return}
   if(!HUB.binding){p.innerHTML=h+`<p class="note">${HUB.unbound?'This case is not bound to an OpenCTI case yet. In PARRYMATRIX open Case details, set the OpenCTI case, save, then Publish to map again.':'The OpenCTI binding could not be read from the hub.'}</p>`;return}
   const j=HUB.intel.get(id),busy=HUB.busy.has(id);
   if(!j){p.innerHTML=h+'<p class="mut">Loading from OpenCTI…</p>';return}
   h+=`<div class="ihead">${intelChip(j.status)}${busy?'<span class="mut">refreshing…</span>':''}<button class="lnk" data-h="irefresh" data-id="${esc(id)}">Refresh</button></div>`;
   if(j.status==='offline'||j.status==='error'){p.innerHTML=h+`<p class="err">${esc(j.detail||'')}</p><p class="hint">The map still works from the published snapshot. Try Refresh in a moment.</p>`;return}
   const r=j.resolution||{},w=canWrite();
+  if(n.type==='external'){   // attacker infrastructure is an observable in the case: no System, no IR status, no opnotes of its own
+    if(j.status==='linked')h+=`<p class="hint" style="margin:0 0 4px">${esc(r.observable.type)} observable ${olink(r.observable.url,r.observable.value)} · in this case</p>`+intelSections(id,j.intel||{});
+    else h+=`<p class="hint" style="margin:0 0 6px">This address is not in the OpenCTI case yet. Using it in a chain step adds it too.</p>${w?`<div class="btnrow"><button data-h="anchor" data-id="${esc(id)}">Create observable in case</button></div><p class="hint">Creates the ${esc(r.observableType||n.kind)} observable <b>${esc(n.value)}</b> and adds it to the case.</p>`:''}`;
+    p.innerHTML=h;return}
   if(j.status==='linked'){
     const ir=(j.intel||{}).irStatus||'';
-    h+=`<p class="hint" style="margin:0 0 4px">System ${olink(r.system.url,r.system.name)} · ${r.method==='auto'?'matched automatically (the one strong match in the case)':'linked by an analyst'}</p>`;
+    const cn=(j.intel||{}).counts||{},sumTxt=[[cn.opnotes,'opnote'],[cn.unlinked,'unlinked mention'],[cn.chainSteps,'chain step'],[cn.containers,'case or report','cases and reports'],[cn.relationships,'relationship'],[cn.sightings,'sighting'],[cn.indicators,'indicator']]
+      .filter(x=>x[0]>0).map(([k,one,many])=>`${k} ${k===1?one:many||one+'s'}`).join(' · ');
+    h+=`<p class="hint" id="isum" style="margin:0 0 4px">${ir?`<b>${esc(TAGS[ir]?.[0]||ir)}</b> · `:''}${esc(sumTxt||'Nothing recorded on this host yet')}</p>
+<p class="hint" style="margin:0 0 4px">System ${olink(r.system.url,r.system.name)} · ${r.method==='auto'?'matched automatically (the one strong match in the case)':'linked by an analyst'}</p>`;
     h+=`<div class="btnrow">${w?`<select data-hir="${esc(id)}" aria-label="IR status"><option value="">IR status: none</option>${HUB_ST.map(s=>`<option value="${s}"${s===ir?' selected':''}>${esc(TAGS[s][0])}</option>`).join('')}</select><button data-h="note" data-id="${esc(id)}">New opnote</button>`:ir?`<span class="chip">IR status: ${esc(TAGS[ir]?.[0]||ir)}</span>`:''}${HUB.model&&HUB.model.available?`<button data-h="sum" data-id="${esc(id)}"${HUB.sum[id]&&HUB.sum[id].busy?' disabled':''}>Summarize host</button>`:''}</div>`;
     if(!w)h+='<p class="hint">Read-only OpenCTI account: you can look, not change.</p>';
     h+=sumHTML(id)+intelSections(id,j.intel||{});
@@ -202,18 +237,20 @@ function paintIntel(id){
   }
   p.innerHTML=h;
 }
-function sec(title,items,render,open){
-  return `<details class="is"${open&&items.length?' open':''}><summary>${esc(title)}<span class="n">${items.length}</span></summary>${items.length?items.map(render).join(''):'<p class="hint">None.</p>'}</details>`}
+function sec(key,title,items,render){
+  // empty sections are left out; the rest start closed unless this analyst opened that kind of section before
+  if(!items.length)return '';
+  return `<details class="is" data-sec="${key}"${secOpen().has(key)?' open':''}><summary>${esc(title)}<span class="n">${items.length}</span></summary>${items.map(render).join('')}</details>`}
 function intelSections(id,i){
   const w=canWrite(),hid=i.hidden||{};
   const by=(a,t)=>esc([a||'unknown',dt(t)].filter(Boolean).join(' · '));
-  let h=sec('Cases and reports',i.containers||[],c=>`<div class="it"><div class="t">${esc(c.name||c.id)}${c.isBoundCase?' <span class="chip">this case</span>':''}</div><div class="m">${esc(c.type)} · ${by(c.author,c.created)}</div>${olink(c.url)}</div>`,(i.containers||[]).length<=5);
-  h+=sec('Opnotes',i.opnotes||[],n=>`<div class="it"><details><summary><div class="t">${esc(n.abstract||firstLine(n.content))}${n.modelAssisted?' <span class="chip">model-assisted</span>':''}</div><div class="m">${by(n.author,n.created)} · show note</div></summary><div class="md">${md(n.content)}</div>${olink(n.url)}</details></div>`,true);
-  h+=sec('Unlinked mentions',i.unlinked||[],n=>`<div class="it"><div class="t">${esc(n.abstract||firstLine(n.content))}</div><div class="m">${by(n.author,n.created)} · mentions ${esc((n.matched||[]).join(', '))}</div>${n.snippet?`<span class="snip">${esc(n.snippet)}</span>`:''}<div class="btnrow">${w?`<button data-h="attach" data-id="${esc(id)}" data-note="${esc(n.id)}">Attach host</button>`:''}${olink(n.url)}</div></div>`,true);
-  h+=sec('Chain steps',i.chainSteps||[],s0=>{const s=HUB.byStep.get(s0.id)||s0,v=stepVis(s);return `<div class="it"><div class="t"><span class="sw2" style="background:${esc(HUB.colors[s.chain]||'#888')}"></span>${esc(s.chain)} #${esc(s.n)} · ${esc(epNm(s.source))} → ${esc(epNm(s.target))}</div><div class="m">${esc(s.technique||'no technique')} ${esc(ttpName(s.technique))} · ${esc(tshort(s.startTime))} UTC ${visBadge(v)}</div><div class="btnrow"><button data-h="showstep" data-sid="${esc(s.id)}">Show on map</button>${olink(s.url)}</div></div>`},true);
-  h+=sec('Relationships',i.relationships||[],r=>`<div class="it"><div class="t">${r.direction==='out'?'→':'←'} ${esc(r.type)} ${esc(r.other&&r.other.name)} <span class="chip">${esc(r.other&&r.other.type)}</span></div><div class="m">${r.via==='observable'?'via its observable · ':''}${by(r.author,r.startTime)}</div>${r.description?`<span class="snip">${esc(r.description)}</span>`:''}${olink(r.url)}</div>`,false);
-  h+=sec('Sightings',i.sightings||[],s=>`<div class="it"><div class="t">${esc(s.observable)} seen in ${esc(s.where||'?')}${s.negative?' <span class="chip">negative</span>':''}${s.shared?' <span class="chip" title="An IP or hostname can belong to unrelated networks: check the source">shared observable</span>':''}</div><div class="m">${esc(s.count??'?')}× · ${esc(dt(s.firstSeen))} → ${esc(dt(s.lastSeen))} · ${esc(s.source||'')}</div>${olink(s.url)}</div>`,false);
-  h+=sec('Indicators',i.indicators||[],x=>`<div class="it"><div class="t">${esc(x.name)}${x.revoked?' <span class="chip">revoked</span>':''}</div><div class="m">score ${esc(x.score??'—')} · on ${esc(x.observable||'')}${x.validUntil?' · valid until '+esc(dt(x.validUntil)):''}</div>${x.pattern?`<code class="snip">${esc(x.pattern)}</code>`:''}${olink(x.url)}</div>`,false);
+  let h=sec('containers','Cases and reports',i.containers||[],c=>`<div class="it"><div class="t">${esc(c.name||c.id)}${c.isBoundCase?' <span class="chip">this case</span>':''}</div><div class="m">${esc(c.type)} · ${by(c.author,c.created)}</div>${olink(c.url)}</div>`);
+  h+=sec('opnotes','Opnotes',i.opnotes||[],n=>`<div class="it"><details><summary><div class="t">${esc(n.abstract||firstLine(n.content))}${n.modelAssisted?' <span class="chip">model-assisted</span>':''}</div><div class="m">${by(n.author,n.created)} · show note</div></summary><div class="md">${md(n.content)}</div>${olink(n.url)}</details></div>`);
+  h+=sec('unlinked','Unlinked mentions',i.unlinked||[],n=>`<div class="it"><div class="t">${esc(n.abstract||firstLine(n.content))}</div><div class="m">${by(n.author,n.created)} · mentions ${esc((n.matched||[]).join(', '))}</div>${n.snippet?`<span class="snip">${esc(n.snippet)}</span>`:''}<div class="btnrow">${w?`<button data-h="attach" data-id="${esc(id)}" data-note="${esc(n.id)}">Attach host</button>`:''}${olink(n.url)}</div></div>`);
+  h+=sec('steps','Chain steps',i.chainSteps||[],s0=>{const s=HUB.byStep.get(s0.id)||s0,v=stepVis(s);return `<div class="it"><div class="t"><span class="sw2" style="background:${esc(HUB.colors[s.chain]||'#888')}"></span>${esc(s.chain)} #${esc(s.n)} · ${esc(epNm(s.source))} → ${esc(epNm(s.target))}</div><div class="m">${esc(s.technique||'no technique')} ${esc(ttpName(s.technique))} · ${esc(tshort(s.startTime))} UTC ${visBadge(v)}</div><div class="btnrow"><button data-h="showstep" data-sid="${esc(s.id)}">Show on map</button>${olink(s.url)}</div></div>`});
+  h+=sec('rels','Relationships',i.relationships||[],r=>`<div class="it"><div class="t">${r.direction==='out'?'→':'←'} ${esc(r.type)} ${esc(r.other&&r.other.name)} <span class="chip">${esc(r.other&&r.other.type)}</span></div><div class="m">${r.via==='observable'?'via its observable · ':''}${by(r.author,r.startTime)}</div>${r.description?`<span class="snip">${esc(r.description)}</span>`:''}${olink(r.url)}</div>`);
+  h+=sec('sightings','Sightings',i.sightings||[],s=>`<div class="it"><div class="t">${esc(s.observable)} seen in ${esc(s.where||'?')}${s.negative?' <span class="chip">negative</span>':''}${s.shared?' <span class="chip" title="An IP or hostname can belong to unrelated networks: check the source">shared observable</span>':''}</div><div class="m">${esc(s.count??'?')}× · ${esc(dt(s.firstSeen))} → ${esc(dt(s.lastSeen))} · ${esc(s.source||'')}</div>${olink(s.url)}</div>`);
+  h+=sec('indicators','Indicators',i.indicators||[],x=>`<div class="it"><div class="t">${esc(x.name)}${x.revoked?' <span class="chip">revoked</span>':''}</div><div class="m">score ${esc(x.score??'—')} · on ${esc(x.observable||'')}${x.validUntil?' · valid until '+esc(dt(x.validUntil)):''}</div>${x.pattern?`<code class="snip">${esc(x.pattern)}</code>`:''}${olink(x.url)}</div>`);
   const hidTxt=[hid.otherCustomer?`${hid.otherCustomer} from another customer`:'',hid.unlabelled?`${hid.unlabelled} without a customer label`:''].filter(Boolean).join(', ');
   if(hidTxt)h+=`<p class="hint">Hidden from this panel: ${esc(hidTxt)}.</p>`;
   return h;
@@ -228,11 +265,12 @@ function md(src){
 }
 function hubAnnBlock(n){
   if(n.type!=='host'&&n.type!=='ip')return '';const t=tagOf(n.id);
-  return `<div class="ann"><b style="font-size:13px">IR status and notes</b><p class="hint" style="margin:0">Kept in OpenCTI.${t?` Status: <b>${esc(TAGS[t]?.[0]||t)}</b>.`:''} <button class="lnk" data-h="tab" data-tab="intel">Open the Intel tab</button></p></div>`}
+  return `<div class="ann"><b>IR status and notes</b><p class="hint" style="margin:0">Kept in OpenCTI.${t?` Status: <b>${esc(TAGS[t]?.[0]||t)}</b>.`:''} <button class="lnk" data-h="tab" data-tab="intel">Open the Intel tab</button></p></div>`}
 function extHTML(rid){
   if(rid==='ext:*')return '<h2>External</h2><p class="mut">Stands for attacker infrastructure. While drawing a chain, click it and enter the IP address or domain.</p>';
   const ss=HUB.steps.filter(s=>s.source.nodeId===rid||s.target.nodeId===rid);
-  return `<h2>${esc(rid.slice(4))}</h2><div class="sub">external · attacker infrastructure</div>${rows([['In steps',ss.map(s=>`<button class="lnk" data-h="showstep" data-sid="${esc(s.id)}">${esc(s.chain)} #${esc(s.n)}</button>`).join('')||'none']])}`}
+  return `<h2>${esc(rid.slice(4))}</h2><div class="sub">external · attacker infrastructure</div>${rows([['In steps',ss.map(s=>`<button class="lnk" data-h="showstep" data-sid="${esc(s.id)}">${esc(s.chain)} #${esc(s.n)}</button>`).join('')||'none']])}
+<div class="btnrow"><button data-h="keepext" data-v="${esc(rid.slice(4))}">Keep on the map</button></div><p class="hint">Keeps this address as a node of its own, so it can be picked again for another step.</p>`}
 
 /* ---------- write actions ---------- */
 async function write(btn,id,fn,ok){
@@ -303,7 +341,7 @@ function annHosts(){return Object.keys(ann).filter(k=>{const n=N.get(k),a=ann[k]
 function hubAnnCount(){
   const k=annHosts().length;
   $('#annN').textContent=k?`${k} node${k===1?' has':'s have'} annotations in this browser from before the hub. Move them into OpenCTI:`:'IR status and notes are kept in OpenCTI: see the Intel tab.';
-  $('#bAnnImp').hidden=!k||!HUB.binding||!canWrite();
+  $('#bAnnImp').hidden=!k||!HUB.binding||!canWrite();$('#annBox').hidden=!k;
 }
 function importAnn(){
   const ids=annHosts();if(!ids.length||!HUB.binding)return;
@@ -323,20 +361,29 @@ async function doImport(ids){
 }
 
 /* ---------- pinned layouts (shared per case and view) ---------- */
-async function loadPins(){
-  HUB.pins={};
-  await Promise.all(['overview','subnets','logflow','keyterrain'].map(async v=>{try{const j=await api('GET',capi('/layout/'+v));if(j&&j.positions&&Object.keys(j.positions).length)HUB.pins[v]=j}catch(e){}}));
+const pinSafe=v=>String(v).replace(/[^A-Za-z0-9._ -]/g,'_').slice(0,70);
+function pinKey(){
+  if(st.view==='overview')return st.cluster&&N.has(st.cluster)?'cluster:'+pinSafe(N.get(st.cluster).label):'overview';
+  if(st.view==='subnet')return st.hq?null:'subnet:'+pinSafe(N.get(st.subnet)?.cidr||'none')+(st.page?' p'+(st.page+1):'');
+  if(st.view==='chain')return 'chain:'+pinSafe(st.chain);
+  return st.view;
 }
-function applyPins(){const L0=HUB.pins[st.view],p=L0&&L0.positions;if(!p||!cy)return 0;let k=0;
-  cy.batch(()=>cy.nodes().forEach(e=>{if(e.isParent())return;const q=p[e.id()];if(q&&isFinite(q.x)&&isFinite(q.y)){e.position({x:q.x,y:q.y});k++}}));return k}
-function paintPinHint(k,ignored){const h=$('#pinHint'),L0=HUB.pins[st.view];
+async function loadPin(k){
+  HUB.pinAsked.add(k);
+  try{const j=await api('GET',capi('/layout/'+enc(k)));if(j&&j.positions&&Object.keys(j.positions).length){HUB.pins[k]=j;return true}}catch(e){}
+  return false;
+}
+async function loadPins(){HUB.pins={};HUB.pinAsked.clear();await Promise.all(['overview','subnets','logflow','keyterrain'].map(loadPin))}
+function applyPins(){const k=pinKey(),L0=k&&HUB.pins[k],p=L0&&L0.positions;if(!p||!cy)return 0;let n=0;
+  cy.batch(()=>cy.nodes().forEach(e=>{if(e.isParent())return;const q=p[e.id()];if(q&&isFinite(q.x)&&isFinite(q.y)){e.position({x:q.x,y:q.y});n++}}));return n}
+function paintPinHint(k,ignored){const h=$('#pinHint'),key=pinKey(),L0=key&&HUB.pins[key];
   if(ignored&&L0){h.hidden=false;h.textContent='Automatic layout (the pinned one is ignored until you drag a node or reload).';return}
   if(k&&L0){h.hidden=false;h.textContent=`Pinned layout${L0.updatedBy?' by '+L0.updatedBy:''}. Drag nodes to change it for everyone; Re-layout ignores it.`}else h.hidden=true}
 let pinT;
 function savePins(){
   if(!HUB.on||!HUB.user||!cy)return;clearTimeout(pinT);
-  pinT=setTimeout(async()=>{const pos={};cy.nodes().forEach(e=>{if(e.isParent()||e.hasClass('extany'))return;const q=e.position();pos[e.id()]={x:Math.round(q.x),y:Math.round(q.y)}});
-    const v=st.view;try{await api('PUT',capi('/layout/'+v),{positions:pos});HUB.pins[v]={positions:pos,updatedBy:HUB.user.name,updatedAt:new Date().toISOString()};paintPinHint(1)}catch(e){}},700);
+  pinT=setTimeout(async()=>{const pos={};if(!cy)return;cy.nodes().forEach(e=>{if(e.isParent()||e.hasClass('extany')||e.hasClass('peer'))return;const q=e.position();pos[e.id()]={x:Math.round(q.x),y:Math.round(q.y)}});
+    const v=pinKey();if(!v)return;try{await api('PUT',capi('/layout/'+enc(v)),{positions:pos});HUB.pins[v]={positions:pos,updatedBy:HUB.user.name,updatedAt:new Date().toISOString()};if(pinKey()===v)paintPinHint(1)}catch(e){}},700);
 }
 
 /* ---------- attack chains: data, colours, visibility ---------- */
@@ -361,7 +408,8 @@ async function loadChains(refresh){
 function chainColors(){
   // stable for everyone: a chain's colour depends on its name and the set of chains in the case, not on load order
   const names=[...new Set(HUB.steps.map(s=>s.chain))].sort(),used=new Set(),out={};
-  for(const n of names){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;let i=h%CHC.length,k=0;while(used.has(i)&&k++<CHC.length)i=(i+1)%CHC.length;used.add(i);out[n]=CHC[i]}
+  const P=CHC[isDark()?'dark':'light'];
+  for(const n of names){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;let i=h%P.length,k=0;while(used.has(i)&&k++<P.length)i=(i+1)%P.length;used.add(i);out[n]=P[i]}
   return out;
 }
 const VCTX=new Map();
@@ -387,7 +435,8 @@ function visText(v){
   if(ex.status==='blind')return `on ${on}: missing ${ex.missing.map(m=>`${m.dataComponent} (needs ${m.needs.slice(0,3).join(' / ')}${m.needs.length>3?' …':''})`).join('; ')||'its data sources'}`;
   return `no ATT&CK analytic for ${ex.id} on ${nameOf(v.node)}'s platform`;
 }
-const visBadge=v=>`<span class="vb" style="background:${VISC[v.st]||VISC.na}" title="${esc(visText(v))}">${esc(VISL[v.st]||v.st)}</span>`;
+const visBadge=v=>`<span class="vb" style="background:var(${VISV[v.st]||VISV.na})" title="${esc(visText(v))}">${VISM[v.st]||''} ${esc(VISL[v.st]||v.st)}</span>`;
+function hubRestyle(){HUB.colors=chainColors();if(cy&&cyReady)drawChains();paintChains();if(HUB.sel&&N.has(HUB.sel)&&HUB.intel.has(HUB.sel))paintIntel(HUB.sel)}
 
 /* ---------- attack chains: drawing on the graph ---------- */
 function hubStyles(c){if(!HUB.on)return [];return [
@@ -397,7 +446,8 @@ function hubStyles(c){if(!HUB.on)return [];return [
     'text-background-shape':'roundrectangle','text-background-padding':4,'text-border-color':'data(ccol)','text-border-width':2,'text-border-opacity':1,
     'text-outline-width':0,'min-zoomed-font-size':0}},
   {selector:'edge.step.agg',style:{width:5}},
-  {selector:'node.ext',style:{shape:'star',width:28,height:28,'background-color':c.ink,label:'data(label)','font-size':10,'font-weight':600}},
+  {selector:'edge.step.loop',style:{'curve-style':'bezier','loop-direction':'-45deg','loop-sweep':'-60deg','control-point-step-size':70}},
+  {selector:'node.ext',style:{shape:'star',width:28,height:28,'background-color':c.ext,label:'data(label)','font-size':10,'font-weight':600}},
   {selector:'node.extany',style:{shape:'round-rectangle',width:30,height:30,'background-color':c.red,'border-width':3,'border-style':'dashed','border-color':c.ink}},
   {selector:'node.src',style:{'underlay-color':c.red,'underlay-padding':12,'underlay-opacity':.55}},
   {selector:'edge.step.stepsel',style:{width:7}},
@@ -411,44 +461,61 @@ function hubStyles(c){if(!HUB.on)return [];return [
 function afterLayout(){
   cyReady=true;if(!HUB.on)return;
   const ign=CH.noPins;CH.noPins=false;paintPinHint(ign?0:applyPins(),ign);drawChains();
+  // a pinned layout for a drill-down level is fetched the first time that level is shown
+  const k=pinKey();if(k&&!HUB.pinAsked.has(k)&&HUB.user)loadPin(k).then(ok=>{if(ok&&cy&&cyReady&&pinKey()===k&&!CH.noPins){paintPinHint(applyPins(),false);drawChains();fit()}});
 }
+/* where a step's end is drawn on the level that is showing: the host itself, else its subnet tile, else its cluster tile */
 function rep(id){
   if(!cy||!id)return null;if(cy.getElementById(id).length)return id;
-  if(st.view==='overview'){const s=(inSub.get(id)||[])[0];if(s&&cy.getElementById(s).length)return s}
+  const s=subOf(id);if(s&&cy.getElementById(s).length&&cy.getElementById(s).hasClass('subleaf'))return s;
+  const c=s&&clusterOf.get(s);if(c&&cy.getElementById(c).length)return c;
   return null;
 }
 function drawChains(){
   if(!HUB.on||!cy||!cyReady)return;
-  const old={};cy.nodes('.ext').forEach(e=>{old[e.id()]={...e.position()}});
+  const old={};cy.nodes('.ext, .peer').forEach(e=>{old[e.id()]={...e.position()}});
   let hidden=0;
   cy.batch(()=>{
-    cy.remove('.step, .ext');
-    const exts=new Set();for(const s of HUB.steps)for(const e of [s.source,s.target])if(e.external&&e.nodeId)exts.add(e.nodeId);
-    if(CH.draw)exts.add('ext:*');
-    if(exts.size){
-      const bb=cy.elements().boundingBox(),pins=(HUB.pins[st.view]||{}).positions||{};let i=0;
-      const x0=isFinite(bb.x2)?bb.x2+150:0,y0=isFinite(bb.y1)?bb.y1+30:0;
-      for(const id of [...exts].sort((a,b)=>(a==='ext:*')-(b==='ext:*')||a.localeCompare(b))){
-        const pos=old[id]||pins[id]||{x:x0,y:y0+i*90};i++;
-        cy.add({group:'nodes',data:{id,rid:id,type:'ext',label:id==='ext:*'?'External (attacker infrastructure)':id.slice(4)},classes:'ext'+(id==='ext:*'?' extany':''),position:pos});
-      }
+    cy.remove('.step, .ext, .peer');
+    const steps=st.view==='chain'?HUB.steps.filter(s=>s.chain===st.chain):HUB.steps;
+    const bb=cy.elements().boundingBox(),pk=pinKey(),pins=(pk&&HUB.pins[pk]||{}).positions||{};let slot=0;
+    const x0=isFinite(bb.x2)?bb.x2+170:0,y0=isFinite(bb.y1)?bb.y1+30:0;
+    const place=id=>old[id]||pins[id]||{x:x0,y:y0+(slot++)*96};
+    // external addresses: those the drawn steps use, plus (while drawing) the quick External node and every kept address
+    const exts=new Set();
+    const near=s=>[s.source,s.target].some(e=>!e.external&&rep(e.nodeId));
+    for(const s of steps)for(const e of [s.source,s.target])if(e.external&&e.nodeId&&near(s))exts.add(e.nodeId);
+    if(CH.draw){for(const n of D.nodes)if(n.type==='external')exts.add(n.id);exts.add('ext:*')}
+    for(const id of [...exts].sort((a,b)=>(a==='ext:*')-(b==='ext:*')||a.localeCompare(b))){
+      if(cy.getElementById(id).length)continue;          // a kept address already drawn by this view
+      cy.add({group:'nodes',data:{id,rid:id,type:'ext',label:id==='ext:*'?'External (attacker infrastructure)':id.slice(4)},classes:'ext'+(id==='ext:*'?' extany':''),position:place(id)});
     }
+    // a step that leaves this level ends on a tile for the other host's subnet, so no hop is lost when you drill down
+    const nat=e=>e.external?(cy.getElementById(e.nodeId).length?e.nodeId:null):rep(e.nodeId);
+    const peersOk=st.view==='subnet'||st.view==='chain';
+    const peer=e=>{
+      if(!peersOk||e.external||!e.nodeId||!N.has(e.nodeId))return null;
+      const sid=subOf(e.nodeId);if(!sid)return null;
+      if(!cy.getElementById(sid).length){const el=leafEl(N.get(sid),'peer');el.data.col=lensCol(N.get(sid));el.position=place(sid);el.group='nodes';cy.add(el)}
+      return cy.getElementById(sid).hasClass('subleaf')?sid:null;
+    };
     const agg=new Map(),pc=new Map(),arc=(a,b)=>{const k=a<b?a+'|'+b:b+'|'+a,n=pc.get(k)||0;pc.set(k,n+1);return 40+30*n};
-    for(const s of HUB.steps){
-      const a=s.source.external?s.source.nodeId:rep(s.source.nodeId),b=s.target.external?s.target.nodeId:rep(s.target.nodeId);
-      if(!a||!b||!cy.getElementById(a).length||!cy.getElementById(b).length){hidden++;continue}
+    for(const s of steps){
+      let a2=nat(s.source),b=nat(s.target);
+      if(a2&&!b)b=peer(s.target);else if(b&&!a2)a2=peer(s.source);
+      if(!a2||!b){hidden++;continue}
       const v=stepVis(s);
-      if(a!==(s.source.nodeId)||b!==(s.target.nodeId)){const k=a+'|'+b+'|'+s.chain;let g=agg.get(k);if(!g)agg.set(k,g={a,b,chain:s.chain,steps:[]});g.steps.push(s);continue}
-      cy.add({group:'edges',data:{id:'step:'+s.id,source:a,target:b,type:'step',sids:[s.id],chain:s.chain,ccol:HUB.colors[s.chain]||'#7a3fc4',vcol:VISC[v.st],badge:String(s.n),cpd:arc(a,b)},classes:'step'});
+      if(a2!==s.source.nodeId||b!==s.target.nodeId){const k=a2+'|'+b+'|'+s.chain;let g=agg.get(k);if(!g)agg.set(k,g={a:a2,b,chain:s.chain,steps:[]});g.steps.push(s);continue}
+      cy.add({group:'edges',data:{id:'step:'+s.id,source:a2,target:b,type:'step',sids:[s.id],chain:s.chain,ccol:HUB.colors[s.chain]||C.link,vcol:visc(v.st),badge:`${s.n} ${VISM[v.st]||''}`,cpd:arc(a2,b)},classes:'step'});
     }
     const worst=['blind','part','na','none','full'];
     for(const [k,g] of agg){
       const vs=g.steps.map(s=>stepVis(s).st),w=worst.find(x=>vs.includes(x))||'na';
-      cy.add({group:'edges',data:{id:'step:agg:'+k,source:g.a,target:g.b,type:'step',sids:g.steps.map(s=>s.id),chain:g.chain,ccol:HUB.colors[g.chain]||'#7a3fc4',
-        vcol:VISC[w],badge:g.steps.length===1?String(g.steps[0].n):`${g.steps.length} steps`,cpd:arc(g.a,g.b)},classes:'step agg'});
+      cy.add({group:'edges',data:{id:'step:agg:'+k,source:g.a,target:g.b,type:'step',sids:g.steps.map(s=>s.id),chain:g.chain,ccol:HUB.colors[g.chain]||C.link,
+        vcol:visc(w),badge:(g.steps.length===1?String(g.steps[0].n):`${g.steps.length} steps`)+' '+(VISM[w]||''),cpd:arc(g.a,g.b)},classes:'step agg'+(g.a===g.b?' loop':'')});
     }
   });
-  CH.hidden=hidden;markSrc();chainView();
+  CH.hidden=hidden;markSrc();chainView();applyFilter();
 }
 function tlSteps(){
   const ss=CH.sel?HUB.steps.filter(s=>s.chain===CH.sel):HUB.steps.slice();
@@ -486,15 +553,18 @@ function hubBindCy(){
   cy.on('mouseout','edge.step',()=>tip.hidden=true);
   cy.on('tap','edge.step',e=>{if(!CH.draw)selectStep((e.target.data('sids')||[])[0],false)});
 }
+function stepEdge(sid){return cy?cy.edges('.step').filter(x=>(x.data('sids')||[]).includes(sid)):null}
 function selectStep(sid,focus){
   const s=HUB.byStep.get(sid);if(!s)return;
   CH.step=sid;if(CH.sel&&CH.sel!==s.chain)CH.sel='';
+  let e=stepEdge(sid);
+  // not drawn host to host on this level: open the chain's own view, which shows every host it touches
+  if(focus&&cy&&(!e.length||e.hasClass('agg'))&&!(st.view==='chain'&&st.chain===s.chain)){CH.sel=s.chain;openChain(s.chain);e=stepEdge(sid)}
   showTab('chains');chainView();
-  if(focus&&cy){const e=cy.edges('.step').filter(x=>(x.data('sids')||[]).includes(sid));
-    if(e.length)cy.animate({fit:{eles:e.union(e.connectedNodes()),padding:90}},{duration:350});
-    else toast('That step is between hosts not shown in this view: try the Subnets view.',4000)}
+  if(focus&&cy&&e.length)cy.animate({fit:{eles:e.union(e.connectedNodes()),padding:90}},{duration:250});
   const row=$(`#chains tr[data-sid="${CSS.escape(sid)}"]`);if(row)row.scrollIntoView({block:'nearest'});
 }
+const chainOnScreen=name=>{const set=HUB.chainNodes.get(name);return !!cy&&!!set&&[...set].every(id=>cy.getElementById(id).length)};
 function fitChain(){if(!cy)return;const e=cy.edges('.step').filter(x=>x.data('chain')===CH.sel);if(e.length)cy.animate({fit:{eles:e.union(e.connectedNodes()),padding:70}},{duration:300})}
 
 /* ---------- attack chains: Chains tab ---------- */
@@ -510,10 +580,10 @@ function paintChains(){
   const w=canWrite(),T=tlSteps(),M=T.length,n=HUB.steps.length;
   let h=`<div class="btnrow"><select id="chSel" aria-label="Chain"><option value="">All chains (${n} step${n===1?'':'s'})</option>${HUB.chains.map(c=>`<option value="${esc(c.chain)}"${c.chain===CH.sel?' selected':''}>${esc(c.chain)} (${c.steps.length})</option>`).join('')}</select>`+
     `<label class="chk"><input type="checkbox" id="chOnly"${CH.only?' checked':''}> Chain only</label></div>`+
-    `<div class="btnrow">${w?`<button data-h="draw" aria-pressed="${CH.draw}">${CH.draw?'Stop drawing':'Draw chain'}</button>`:''}<button data-h="copy"${n?'':' disabled'}>Copy chain</button><button data-h="crefresh">Refresh</button></div>`;
+    (n?`<div class="btnrow"><button data-h="copy">Copy chain as Markdown</button></div>`:'');
   if(M)h+=`<div class="tl"><button data-h="play" aria-label="${CH.play?'Pause':'Replay the steps in time order'}">${CH.play?'❚❚':'▶'}</button><input type="range" id="tlR" min="0" max="${M}" value="${CH.tl==null?M:CH.tl}" aria-label="Timeline"><button data-h="tlreset" title="Show every step">All</button></div><p class="hint" id="tlL" style="margin:0 0 6px">${esc(tlLabel())}</p>`;
-  if(CH.hidden)h+=`<p class="hint">${CH.hidden} step${CH.hidden===1?' is':'s are'} between hosts not drawn in this view${st.view==='subnets'?' (not on this asset map)':': the Subnets view shows every host'}.</p>`;
-  if(!n)h+=`<p class="mut">No attack chains in this case yet.${w?' Click <b>Draw chain</b>, name the chain, then click the source host and the target host of the first hop.':''}</p>`;
+  if(CH.hidden)h+=`<p class="hint">${CH.hidden} step${CH.hidden===1?' is':'s are'} between hosts that are not on this level of the map${st.view==='subnets'?' (not on this asset map)':': pick a chain above to see all of its hosts'}.</p>`;
+  if(!n)h+=`<p class="mut">No attack chains in this case yet.${w?' Click <b>Draw chain</b> at the top, name the chain, then click the source host and the target host of the first hop.':''}</p>`;
   else{
     h+='<div class="gt"><table class="steps"><thead><tr><th class="n">#</th><th>Time (UTC)</th><th>Hop</th><th>Technique</th><th>Visibility</th></tr></thead><tbody>';
     for(const c of HUB.chains){if(CH.sel&&c.chain!==CH.sel)continue;
@@ -524,7 +594,10 @@ function paintChains(){
     const s=CH.step&&HUB.byStep.get(CH.step);if(s)h+=stepDetail(s,w);
   }
   p.innerHTML=h;
-  const sel=$('#chSel');if(sel)sel.onchange=e=>{CH.sel=e.target.value;CH.tl=null;tlStop();if(CH.draw&&CH.sel)CH.active=CH.sel;chainView();paintChains();paintDrawBar();if(CH.sel)fitChain()};
+  const sel=$('#chSel');if(sel)sel.onchange=e=>{CH.sel=e.target.value;CH.tl=null;tlStop();if(CH.draw&&CH.sel)CH.active=CH.sel;
+    // selecting a chain drills to the hosts it touches (unless they are all on screen already)
+    if(CH.sel&&!chainOnScreen(CH.sel))openChain(CH.sel);else if(!CH.sel&&st.view==='chain')goView('overview');
+    chainView();paintChains();paintDrawBar();if(CH.sel)fitChain()};
   const o=$('#chOnly');if(o)o.onchange=e=>{CH.only=e.target.checked;chainView()};
   const r=$('#tlR');if(r)r.oninput=e=>{tlStop();CH.tl=+e.target.value;chainView();$('#tlL').textContent=tlLabel()};
 }
@@ -559,7 +632,7 @@ function pngChainLines(){
   if(!HUB.steps.length||!cy||!cy.edges('.step').length)return [];
   const out=[];let k=0;
   for(const c of HUB.chains.filter(c=>!CH.sel||c.chain===CH.sel)){
-    out.push([`Attack chain ${c.chain}: ${c.steps.length} step(s)`,HUB.colors[c.chain]||C.ink,'700']);
+    out.push([`Attack chain ${c.chain}: ${c.steps.length} step(s)`,C.ink,'700']);
     for(const s of c.steps){if(k++>=40){out.push(['… more steps: use Copy chain for the full table',C.muted,'400']);return out}
       const v=stepVis(s);out.push([`${s.n}. ${tshort(s.startTime)}  ${epNm(s.source)} → ${epNm(s.target)}  ${s.technique||'—'} ${ttpName(s.technique)}  [${VISL[v.st]}]`.slice(0,220),C.ink,'400'])}
   }
@@ -596,7 +669,8 @@ function drawTap(ele){
   if(!CH.active){newChain();return}
   if(ele.hasClass('ext')){if(id==='ext:*')askExternal(v=>drawPick({ext:v}));else drawPick({ext:id.slice(4)});return}
   if(!n)return;
-  if(n.type==='subnet'){toast(st.view==='subnets'?'Click a host or IP inside the subnet, not the subnet.':'Open the subnet (double-click) or switch to Subnets view to pick a host.',4000);return}
+  if(n.type==='external'){drawPick({ext:n.value});return}          // a kept address: a real node, picked like any other
+  if(n.type==='subnet'){toast('Click a host or IP inside the subnet, not the subnet itself.',4000);return}
   if(n.type==='sensor'){toast('A sensor is not a host: pick a host or IP.');return}
   drawPick({node:id});
 }
@@ -609,8 +683,10 @@ function drawPick(ep){
 }
 function askExternal(cb){
   const f=document.createElement('div');f.className='form';
-  f.innerHTML='<label>Attacker IP address or domain<input type="text" id="exV" maxlength="253" placeholder="185.220.101.4 or evil.example" spellcheck="false"></label><p class="hint" style="margin:0">Saved in OpenCTI as an IP address or domain observable. Private and internal addresses belong on the map, not here.</p><p class="err" id="exE" hidden></p>';
-  const go=()=>{const v=$('#exV',f).value.trim();if(!/^[^\s/<>"']+$/.test(v)){$('#exE',f).textContent='Enter one IP address or domain.';$('#exE',f).hidden=false;return}closeModal();cb(v)};
+  f.innerHTML='<label>Attacker IP address or domain<input type="text" id="exV" maxlength="253" placeholder="185.220.101.4 or evil.example" spellcheck="false"></label><label class="chk" style="color:var(--ink)"><input type="checkbox" id="exK"> Keep it on the map, to pick it again for other steps</label><p class="hint" style="margin:0">Saved in OpenCTI as an IP address or domain observable. Private and internal addresses belong on the map: use Add host.</p><p class="err" id="exE" role="alert" hidden></p>';
+  const go=async()=>{const v=$('#exV',f).value.trim(),bad=m=>{$('#exE',f).textContent=m;$('#exE',f).hidden=false};if(!/^[^\s/<>"']+$/.test(v))return bad('Enter one IP address or domain.');
+    if($('#exK',f).checked&&!N.has('ext:'+v.toLowerCase())){try{const src=CH.src;await hubManualSave({kind:'external',value:v,note:'Added while drawing chain '+(CH.active||'')});CH.src=src;markSrc()}catch(e){if(e.status!==401)bad(e.message);return}}
+    closeModal();cb(v)};
   $('#exV',f).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   modal('External endpoint',f,[['Use',go,1]]);setTimeout(()=>$('#exV',f).focus(),0);
 }
@@ -706,7 +782,8 @@ function hubAct(a,d,el){
     case 'hidemsg':$('#hubmsg').hidden=true;return;
     case 'irefresh':return loadIntel(d.id,true);
     case 'link':return write(el,d.id,()=>api('POST',capi(`/hosts/${enc(d.id)}/link`),{octiId:d.oid}),'Linked to OpenCTI.');
-    case 'anchor':return write(el,d.id,()=>api('POST',capi(`/hosts/${enc(d.id)}/anchor`)),'System created in the OpenCTI case.');
+    case 'anchor':return write(el,d.id,()=>api('POST',capi(`/hosts/${enc(d.id)}/anchor`)),N.get(d.id)&&N.get(d.id).type==='external'?'Observable created in the OpenCTI case.':'System created in the OpenCTI case.');
+    case 'keepext':return manualForm(null,{kind:'external',value:d.v});
     case 'attach':return write(el,d.id,()=>api('POST',capi(`/notes/${enc(d.note)}/refs`),{node:d.id}),'Host attached to the note.');
     case 'note':return noteForm(d.id);
     case 'sum':return summarize(d.id);
@@ -719,9 +796,7 @@ function hubAct(a,d,el){
     case 'srow':return selectStep(d.sid,true);
     case 'sedit':{const s=HUB.byStep.get(d.sid);return s&&stepForm({step:s})}
     case 'sdel':return delStep(d.sid);
-    case 'draw':return setDraw(!CH.draw);
     case 'copy':return copyChain();
-    case 'crefresh':return hubPoll(true);
     case 'play':return tlPlay();
     case 'tlreset':tlStop();CH.tl=null;chainView();return paintChains();
   }
@@ -729,11 +804,17 @@ function hubAct(a,d,el){
 /* read-only hook for browser automation (tests): where a node or a step edge is on screen, and whether the layout is done */
 window.parryMap=Object.freeze({
   ready:()=>!!cy&&cyReady&&$('#busy').hidden,
+  colors:()=>({bg:C.bg,card:C.card,ink:C.ink,agent:C.agent,dark:C.dark}),
+  nodeColor:id=>{if(!cy)return null;const e=cy.getElementById(id);return e.length?e.style('background-color'):null},
+  view:()=>({view:st.view,cluster:st.cluster,subnet:st.subnet,page:st.page,chain:st.chain,q:st.q,nodes:cy?cy.nodes().length:0,edges:cy?cy.edges().length:0,total:D?D.nodes.length:0}),
+  perf:()=>({...PERF}),
+  drawn:()=>cy?cy.nodes().map(e=>e.id()):[],
+  node:id=>{const n=N.get(id);return n?{id:n.id,type:n.type,label:nameOf(n),manual:!!n.manual,subnet:subOf(id),onWire:n.onWire||[],telemetry:n.telemetry||[]}:null},
   settled:()=>!!cy&&cyReady&&$('#busy').hidden&&(!HUB.on||(HUB.bk&&!HUB.loading)),
   nodePoint:id=>{if(!cy)return null;const e=cy.getElementById(id);if(!e.length||!e.visible())return null;const p=e.renderedPosition(),r=$('#cy').getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y}},
   stepPoint:sid=>{if(!cy)return null;const e=cy.edges('.step').filter(x=>(x.data('sids')||[]).includes(sid));if(!e.length)return null;const p=e[0].renderedMidpoint(),r=$('#cy').getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y}},
   steps:()=>cy?cy.edges('.step').map(e=>({sids:e.data('sids'),badge:e.data('badge'),vcol:e.data('vcol'),ccol:e.data('ccol'),source:e.data('source'),target:e.data('target')})):[],
-  ring:id=>{if(!cy)return null;const e=cy.getElementById(id);return e.length?e.data('tag')||null:null},
+  ring:id=>{if(!cy)return null;const e=cy.getElementById(id);return e.length?e.data('tag')||null:(HUB.on?HUB.ir[id]:ann[id]?.tag)||null},
   vis:(id,techs)=>{const n=N.get(id);return n?techs.map(t=>visOn(n,t).st):null},
 });
 document.addEventListener('keydown',e=>{

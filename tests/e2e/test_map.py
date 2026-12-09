@@ -208,7 +208,7 @@ def test_chain_drawn_in_opencti_appears_after_refresh(make_hub, page_for):
     rel = w.relationship(w.refs["fs01"], w.refs["ext_ip"], "related-to", w.user_by_key("bob"),
                          ["attack-chain", "chain:exfil", "ttp:t1041"], "exfil over https", "2026-11-28T00:00:00.000Z")
     w.objs[w.refs["acme"]["id"]]["objects"].append(rel["id"])          # in the case, as OpenCTI's UI would do
-    p.pg.click("#bRefresh")
+    p.menu("#bRefresh")
     p.wait(f"() => window.parryMap.steps().length > {n}")
     p.pg.click("#tC")
     assert "exfil" in p.pg.inner_text("#chSel")
@@ -221,10 +221,10 @@ def test_opencti_offline_keeps_the_map(make_hub, page_for):
     p.click_node("host:fs01")
     p.wait("() => /OpenCTI offline/.test(document.querySelector('#intel').textContent)")
     assert "published snapshot" in p.pg.inner_text("#intel")
-    p.pg.click("#bRefresh")
+    p.menu("#bRefresh")
     p.wait("() => /OpenCTI offline/.test(document.querySelector('#hubmeta').textContent)")
     hub.transport.unreachable = False
-    p.pg.click("#bRefresh")
+    p.menu("#bRefresh")
     p.wait("() => !/OpenCTI offline/.test(document.querySelector('#hubmeta').textContent)")
 
 

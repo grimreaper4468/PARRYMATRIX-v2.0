@@ -4,214 +4,278 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: clinical control-room console for an IR analyst; terse, legible, nothing decorative
-   IDEA: a network operations wall map with a readout strip above it
-   PICTURE: the live graph itself, filling the centre of the screen
-   COLOUR and TYPE: steel panels, black case bar, white, alarm red; coverage green/amber/red/grey; Inter Tight + Inter
-   LAYOUT: black case bar, readout strip, controls | map | details + gap lists */
+   IDEA: a network operations wall map: search on top, the map in the middle, one panel of detail beside it
+   COLOUR: one palette as CSS variables, light and dark (light-dark()); Cytoscape reads the same variables (palette()).
+           Coverage is green / amber / red / grey AND a shape, so it survives colour blindness and greyscale print.
+   TYPE: Inter, one scale: 13 (controls, secondary) · 14 (body) · 16 (section) · 20 (title) · 24 (figures)
+   SPACE: 4 / 8 / 12 / 16 / 24 */
 :root{color-scheme:light dark;
---bg:light-dark(#eef1f3,#16191c);--card:light-dark(#ffffff,#1d2125);--panel:light-dark(#d5dbe0,#262b30);--line:light-dark(#c2c9cf,#353b41);
---ink:light-dark(#0d0f11,#eef1f3);--muted:light-dark(#56616b,#98a4ae);--faint:light-dark(#c9d0d6,#3b4248);
---red:#e8251a;--agent:#2e9e5b;--fwd:#d99a00;--dark:#e8251a;--conf:#8a949c;--sensor:#2f6fde}
+--bg:light-dark(#eef1f3,#14171a);--card:light-dark(#ffffff,#1c2024);--panel:light-dark(#dfe4e8,#272c31);--line:light-dark(#c2c9cf,#3a4047);
+--ink:light-dark(#0d0f11,#eef1f3);--muted:light-dark(#4f5a64,#a6b1bb);--faint:light-dark(#c9d0d6,#3b4248);
+--red:light-dark(#c81e14,#ff7a6e);--link:light-dark(#2459b8,#8ab4ff);
+--agent:light-dark(#2e9e5b,#45c47a);--fwd:light-dark(#d99a00,#f0b429);--dark:light-dark(#e8251a,#ff5a4e);--conf:light-dark(#8a949c,#9aa5ae);
+--sensor:light-dark(#2f6fde,#6ea0ff);--manual:light-dark(#6b7780,#b3bdc6);--ext:light-dark(#0d0f11,#eef1f3);
+--pz:light-dark(#c2187a,#ff6bb8);
+--ok-s:#1f7a45;--warn-s:#8a6100;--bad-s:#c81e14;--na-s:#5c6770;--none-s:#3d464e;--info-s:#2459b8;
+--hdr:#0d0f11;--hdr2:#22272c;--hdr-line:#3a4148;--hdr-ink:#ffffff;--hdr-muted:#b4bec7;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--fs:14px;--fs-s:13px;--fs-h:16px;--fs-t:20px;--fs-n:24px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0}
-button,select,input,textarea{font:inherit;color:inherit}
-button{font-weight:600;font-size:13px;min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer}
-button:hover{border-color:var(--muted)}
+button,select,input,textarea,summary{font:inherit;color:inherit}
+button,.more>summary{font-weight:600;font-size:var(--fs-s);min-height:36px;padding:0 var(--s3);border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:hover,.more>summary:hover{border-color:var(--muted)}
 button:disabled{opacity:.5;cursor:not-allowed}
-select,input[type=text],input[type=search],textarea{width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:14px}
-:focus-visible{outline:2px solid var(--sensor);outline-offset:2px}
-.bar{background:#0d0f11;color:#fff;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 16px}
-.bar h1{font-size:19px;line-height:1.15}
-.bar .meta{color:#a9b3bc;font-size:12.5px}
-.bar .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.bar button{background:#22272c;color:#fff;border-color:#3a4148}
-.bar button.pri{background:var(--red);border-color:var(--red)}
-.tagS{display:inline-block;background:#fff;color:#0d0f11;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:8px;vertical-align:2px}
-.warn{background:var(--red);color:#fff;padding:6px 16px;font-size:13px}
+select,input[type=text],input[type=search],textarea{width:100%;min-height:36px;padding:6px var(--s2);border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:var(--fs)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+a{color:var(--link)}
+/* header: title, one primary action, the rest under More */
+.bar{background:var(--hdr);color:var(--hdr-ink);display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);align-items:center;padding:var(--s2) var(--s4)}
+.bar h1{font-size:var(--fs-t);line-height:1.15}
+.bar .meta{color:var(--hdr-muted);font-size:var(--fs-s)}
+.bar .meta a{color:#fff}
+.bar .acts{margin-left:auto;display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
+.bar button,.bar .more>summary,.bar select{background:var(--hdr2);color:#fff;border-color:var(--hdr-line)}
+.bar select{width:auto;font-size:var(--fs-s);font-weight:600}
+.bar button.pri{background:#fff;color:var(--hdr);border-color:#fff}
+.bar button[aria-pressed=true]{background:var(--bad-s);color:#fff;border-color:var(--bad-s)}
+.bar :focus-visible{outline-color:#fff}
+.more{position:relative}
+.more>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;user-select:none}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::after{content:"▾";font-size:11px}
+.more .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:25;min-width:190px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:var(--s1);display:grid;gap:2px;box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.more .menu button{background:none;color:var(--ink);border:0;text-align:left;font-weight:500;min-height:34px;border-radius:5px}
+.more .menu button:hover,.more .menu button:focus-visible{background:var(--panel)}
+.tagS{display:inline-block;background:#fff;color:#0d0f11;font-size:var(--fs-s);font-weight:700;padding:0 6px;border-radius:3px;margin-left:var(--s2);vertical-align:2px}
+.warn{background:var(--bad-s);color:#fff;padding:6px var(--s4);font-size:var(--fs-s)}
 .warn:empty{display:none}
 .warn b{margin-right:6px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));background:var(--panel);border-bottom:1px solid var(--line)}
-.kpis button{all:unset;cursor:pointer;padding:8px 14px;border-right:1px solid var(--line);display:block}
+/* readout strip: only the figures that are not zero */
+.kpis{display:flex;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line)}
+.kpis:empty{display:none}
+.kpis button{all:unset;cursor:pointer;padding:var(--s2) var(--s4);border-right:1px solid var(--line);display:block;min-width:118px}
 .kpis button:hover{background:color-mix(in srgb,var(--panel),var(--ink) 6%)}
-.kpis button:focus-visible{outline:2px solid var(--sensor);outline-offset:-2px}
-.kpis b{display:block;font:700 26px/1.1 "Inter Tight",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.kpis button:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+.kpis b{display:block;font:700 var(--fs-n)/1.1 "Inter Tight",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .kpis b.bad{color:var(--red)}
-.kpis span{font-size:12px;color:var(--muted)}
-.main{flex:1;display:grid;grid-template-columns:250px minmax(0,1fr) 370px;min-height:520px}
-aside{background:var(--card);overflow:auto;padding:12px 14px}
+.kpis span{font-size:var(--fs-s);color:var(--muted)}
+/* three columns: options (collapsible) | map | details */
+.main{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr) 380px;min-height:520px}
+body.lclosed .main{grid-template-columns:minmax(0,1fr) 380px}
+body.lclosed aside.l{display:none}
+aside{background:var(--card);overflow:auto;padding:var(--s3) var(--s4)}
 aside.l{border-right:1px solid var(--line)}
 aside.r{border-left:1px solid var(--line);padding:0}
-aside h3{font-size:12px;color:var(--muted);font-weight:600;margin:14px 0 6px;font-family:Inter,system-ui,sans-serif}
+aside h3{font-size:var(--fs-s);color:var(--muted);font-weight:600;margin:var(--s4) 0 var(--s2);font-family:Inter,system-ui,sans-serif}
 aside h3:first-child{margin-top:0}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#annBox>h3{margin-top:var(--s4)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chk{display:flex;gap:8px;align-items:center;min-height:30px;font-size:13px;cursor:pointer}
+.chk{display:flex;gap:var(--s2);align-items:center;min-height:30px;font-size:var(--fs-s);cursor:pointer}
 .chk input{width:16px;height:16px;margin:0}
-.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
-.hint code{font-size:11.5px;background:var(--panel);padding:0 3px;border-radius:3px}
-.leg{display:grid;gap:4px;font-size:12.5px}
-.leg div{display:flex;align-items:center;gap:8px}
-.sw{width:13px;height:13px;border-radius:50%;flex:none;display:inline-block}
-.sh{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
-.prov{font-size:12px;color:var(--muted);display:grid;gap:2px}
+.hint{font-size:var(--fs-s);color:var(--muted);margin:var(--s1) 0 0}
+.hint code,.qhelp code{font-size:var(--fs-s);background:var(--panel);padding:0 4px;border-radius:3px}
+.leg{display:grid;gap:var(--s1);font-size:var(--fs-s)}
+.leg div{display:flex;align-items:center;gap:var(--s2)}
+.leg svg{flex:none}
+.prov{font-size:var(--fs-s);color:var(--muted);display:grid;gap:2px}
 .prov b{color:var(--ink);font-weight:500}
-.stage{position:relative;background:var(--bg);min-height:420px}
+/* the map column: search and breadcrumbs above the canvas */
+.stage{display:flex;flex-direction:column;background:var(--bg);min-height:420px}
+.tools{display:flex;gap:var(--s2);align-items:center;padding:var(--s2) var(--s3);background:var(--card);border-bottom:1px solid var(--line)}
+.tools>button{flex:none}
+.find{position:relative;flex:1}
+.find input{min-height:40px;font-size:var(--fs-h);padding-left:var(--s3)}
+.qres{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:22;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0/.25);max-height:min(60vh,460px);overflow:auto;padding:var(--s1)}
+.qres[hidden]{display:none}
+.qres [role=option]{display:flex;gap:var(--s2);align-items:baseline;padding:6px var(--s2);border-radius:5px;cursor:pointer;font-size:var(--fs)}
+.qres [role=option][aria-selected=true],.qres [role=option]:hover{background:var(--panel)}
+.qres .k{flex:none;width:58px;color:var(--muted);font-size:var(--fs-s)}
+.qres .m{color:var(--muted);font-size:var(--fs-s);margin-left:auto;text-align:right;overflow-wrap:anywhere}
+.qres .more1,.qhelp{padding:6px var(--s2);color:var(--muted);font-size:var(--fs-s)}
+.qhelp button{all:unset;cursor:pointer;margin:0 6px 4px 0}
+.qhelp button:focus-visible{outline:2px solid var(--link)}
+.qn{flex:none;font-size:var(--fs-s);color:var(--muted);max-width:34%}
+.crumbs{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);align-items:center;padding:6px var(--s3);font-size:var(--fs-s);border-bottom:1px solid var(--line);background:var(--card);min-height:40px}
+.crumbs[hidden]{display:none}
+.crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center}
+.crumbs li+li::before{content:"›";color:var(--muted);margin-right:var(--s1)}
+.crumbs button{min-height:28px;padding:0 var(--s2);border-color:transparent;background:none;font-weight:500;color:var(--link)}
+.crumbs button[aria-current]{color:var(--ink);font-weight:700;cursor:default}
+.pager{margin-left:auto;display:flex;gap:var(--s2);align-items:center}
+.pager[hidden]{display:none}
+.pager input{width:200px;min-height:30px;font-size:var(--fs-s)}
+.pager button{min-height:30px;min-width:32px;padding:0 var(--s2);border-color:var(--line);background:var(--card);color:var(--ink)}
+.cywrap{position:relative;flex:1;min-height:360px}
 #cy{position:absolute;inset:0}
-.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;pointer-events:none}
-.over>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 22px;max-width:440px;pointer-events:auto}
+.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:var(--s6);text-align:center;pointer-events:none}
+.over>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:var(--s4) var(--s6);max-width:440px;pointer-events:auto}
 .over[hidden]{display:none}
-.busy{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600}
+.busy{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:var(--s1) var(--s3);border-radius:14px;font-size:var(--fs-s);font-weight:600}
 .busy[hidden]{display:none}
-.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
-.zoom button{min-width:36px;padding:0}
-#tip{position:fixed;pointer-events:none;background:#0d0f11;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;max-width:300px;z-index:20;line-height:1.35}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:var(--s1)}
+.zoom button{min-width:36px;padding:0 var(--s2)}
+#tip{position:fixed;pointer-events:none;background:#0d0f11;color:#fff;font-size:var(--fs-s);padding:6px 9px;border-radius:6px;max-width:320px;z-index:20;line-height:1.35}
 #tip[hidden]{display:none}
+/* right panel */
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
 .tabs button{border:0;border-radius:0;min-height:42px;background:none;border-bottom:3px solid transparent}
 .tabs button[aria-selected=true]{border-bottom-color:var(--red)}
-.pane{padding:12px 14px}
+.pane{padding:var(--s3) var(--s4)}
 .pane[hidden]{display:none}
-.det h2{font-size:20px;line-height:1.15;word-break:break-word}
-.det .sub{color:var(--muted);font-size:12.5px;margin:2px 0 10px}
-dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:5px 10px;margin:0;font-size:13px}
+.det h2,.pane>h2{font-size:var(--fs-t);line-height:1.15;word-break:break-word}
+.det .sub,.pane>.sub{color:var(--muted);font-size:var(--fs-s);margin:2px 0 var(--s3)}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px var(--s3);margin:0;font-size:var(--fs-s)}
 dt{color:var(--muted)}
 dd{margin:0;overflow-wrap:anywhere}
-.chip{display:inline-block;padding:1px 7px;border-radius:10px;background:var(--panel);font-size:12px;margin:0 4px 4px 0}
-.cov{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:12.5px}
-.cov::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;background:var(--panel);font-size:var(--fs-s);margin:0 4px 4px 0}
+.cov{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:var(--fs-s)}
 .mut{color:var(--muted)}
-.lnk{all:unset;cursor:pointer;color:var(--sensor);text-decoration:underline;text-underline-offset:2px;margin-right:8px;font-size:13px}
-.lnk:focus-visible{outline:2px solid var(--sensor)}
+.lnk{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:2px;margin-right:var(--s2);font-size:var(--fs-s)}
+.lnk:focus-visible{outline:2px solid var(--link)}
 .redtxt{color:var(--red);font-weight:600}
-.vis{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+.vis{border:1px solid var(--line);border-radius:8px;padding:var(--s3);margin:var(--s3) 0}
 .vis .big{font:700 34px/1 "Inter Tight",Inter,system-ui,sans-serif}
-.bars{display:grid;gap:6px;margin-top:8px;font-size:12px}
+.bars{display:grid;gap:6px;margin-top:var(--s2);font-size:var(--fs-s)}
 .bar2{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--faint);margin-top:2px}
 .bar2 i{display:block;height:100%}
-.ann{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;gap:6px}
+.ann{border-top:1px solid var(--line);margin-top:var(--s3);padding-top:var(--s3);display:grid;gap:6px}
 details.g{border-bottom:1px solid var(--line);padding:6px 0}
-details.g summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:32px;display:flex;align-items:center;gap:8px}
+details.g summary{cursor:pointer;font-weight:600;font-size:var(--fs);min-height:32px;display:flex;align-items:center;gap:var(--s2)}
 details.g summary::-webkit-details-marker{display:none}
 details.g summary::before{content:"▸";color:var(--muted);transition:transform .15s}
 details.g[open] summary::before{transform:rotate(90deg)}
-details.g summary .n{margin-left:auto;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:10px;padding:0 8px;font-size:12px}
-details.g summary .n.bad{background:var(--red);color:#fff}
+details.g summary .n{margin-left:auto;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:10px;padding:0 8px;font-size:var(--fs-s)}
+details.g summary .n.bad{background:var(--bad-s);color:#fff}
 .gt{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table{width:100%;border-collapse:collapse;font-size:var(--fs-s)}
+th,td{padding:var(--s1) 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:600;white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr[data-goto]{cursor:pointer}
 tr[data-goto]:hover td{background:var(--panel)}
-.gact{display:flex;gap:6px;margin:6px 0 2px}
-.gact button{min-height:30px;font-size:12px}
-.modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.gact{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
+.gact button{min-height:30px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;padding:var(--s4);z-index:30}
 .modal[hidden]{display:none}
-.dlg{background:var(--card);border-radius:10px;width:min(880px,100%);max-height:92vh;overflow:auto;padding:16px 18px;display:grid;gap:10px}
-.dlg h2{font-size:18px}
+.dlg{background:var(--card);border-radius:10px;width:min(880px,100%);max-height:92vh;overflow:auto;padding:var(--s4);display:grid;gap:var(--s3)}
+.dlg.sm{width:min(520px,100%)}
+.dlg h2{font-size:var(--fs-t)}
 .dlg img{max-width:100%;border:1px solid var(--line);border-radius:6px}
-.dlg textarea{min-height:260px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
-.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:40;max-width:90vw}
+.dlg textarea{min-height:260px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.dlg .row{display:flex;gap:var(--s2);justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:var(--s2) var(--s4);border-radius:8px;font-size:var(--fs-s);z-index:40;max-width:90vw}
 #toast[hidden]{display:none}
-.drop{outline:4px dashed var(--sensor);outline-offset:-10px}
+.drop{outline:4px dashed var(--link);outline-offset:-10px}
 /* ---- hub mode (PARRY hub): hidden in offline file mode ---- */
 body:not(.hub) .hubonly{display:none!important}
 body.hub .fileonly{display:none!important}
-.bar button[aria-pressed=true]{background:#fff;color:#0d0f11;border-color:#fff}
-.bar .meta a{color:#fff}
-.hubmsg{background:var(--sensor);color:#fff;padding:6px 16px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hubmsg{background:var(--info-s);color:#fff;padding:6px var(--s4);font-size:var(--fs-s);display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
 .hubmsg[hidden]{display:none}
 .hubmsg button{min-height:28px;background:#fff;color:#0d0f11;border-color:#fff}
-.login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:35}
+.login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:var(--s4);z-index:35}
 .login[hidden]{display:none}
 .login .dlg{width:min(480px,100%)}
-.err{color:var(--red);font-weight:600;font-size:13px;margin:0}
+.err{color:var(--red);font-weight:600;font-size:var(--fs-s);margin:0}
 .err[hidden]{display:none}
 .pri2{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
-.note{background:var(--panel);border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0}
-.ichip{display:inline-flex;align-items:center;font-weight:700;font-size:12px;padding:2px 9px;border-radius:10px;color:#fff;background:var(--conf)}
-.ichip.ok{background:var(--agent)}.ichip.maybe{background:var(--fwd)}.ichip.bad{background:var(--red)}
-.ihead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 8px}
-.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
-.btnrow button,.btnrow select{min-height:32px;font-size:12.5px;width:auto}
+.note{background:var(--panel);border-radius:6px;padding:var(--s2) var(--s3);font-size:var(--fs-s);margin:var(--s2) 0}
+.ichip{display:inline-flex;align-items:center;font-weight:700;font-size:var(--fs-s);padding:2px 9px;border-radius:10px;color:#fff;background:var(--na-s)}
+.ichip.ok{background:var(--ok-s)}.ichip.maybe{background:var(--warn-s)}.ichip.bad{background:var(--bad-s)}
+.ihead{display:flex;flex-wrap:wrap;gap:6px var(--s3);align-items:center;margin:var(--s1) 0 var(--s2)}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s2) 0;align-items:center}
+.btnrow button,.btnrow select{min-height:32px;width:auto}
 details.is{border-top:1px solid var(--line);padding:6px 0}
-details.is>summary{cursor:pointer;font-weight:600;font-size:13.5px;min-height:30px;display:flex;align-items:center;gap:8px;list-style:none}
+details.is>summary{cursor:pointer;font-weight:600;font-size:var(--fs);min-height:30px;display:flex;align-items:center;gap:var(--s2);list-style:none}
 details.is>summary::-webkit-details-marker{display:none}
 details.is>summary::before{content:"▸";color:var(--muted)}
 details.is[open]>summary::before{content:"▾"}
-details.is>summary .n{margin-left:auto;background:var(--panel);border-radius:10px;padding:0 8px;font-size:12px;font-variant-numeric:tabular-nums}
-.it{padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+details.is>summary .n{margin-left:auto;background:var(--panel);border-radius:10px;padding:0 8px;font-size:var(--fs-s);font-variant-numeric:tabular-nums}
+.it{padding:6px 0;border-bottom:1px dashed var(--line);font-size:var(--fs-s)}
 .it:last-child{border-bottom:0}
 .it .t{font-weight:600;overflow-wrap:anywhere}
-.it .m{color:var(--muted);font-size:12px}
+.it .m{color:var(--muted)}
 .it details>summary{cursor:pointer;list-style:none}
 .it details>summary::-webkit-details-marker{display:none}
-a.ext{color:var(--sensor);font-size:12px;white-space:nowrap}
-.md{font-size:13px;overflow-wrap:anywhere;border-left:3px solid var(--line);padding-left:8px;margin:6px 0}
+a.ext{color:var(--link);font-size:var(--fs-s);white-space:nowrap}
+.md{font-size:var(--fs-s);overflow-wrap:anywhere;border-left:3px solid var(--line);padding-left:var(--s2);margin:6px 0}
 .md p{margin:4px 0}.md ul,.md ol{margin:4px 0;padding-left:20px}
-.md pre{white-space:pre-wrap;background:var(--panel);padding:6px;border-radius:4px;font-size:12px}
-.md code{background:var(--panel);padding:0 3px;border-radius:3px;font-size:12px}
-.snip{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:2px 0}
-.sum{border:2px solid var(--fwd);border-radius:8px;padding:8px 10px;margin:10px 0;font-size:13px}
-.sum .lab{font-weight:700;color:var(--fwd)}
+.md pre{white-space:pre-wrap;background:var(--panel);padding:6px;border-radius:4px}
+.md code{background:var(--panel);padding:0 3px;border-radius:3px}
+.snip{display:block;color:var(--muted);overflow-wrap:anywhere;margin:2px 0}
+.sum{border:2px solid var(--fwd);border-radius:8px;padding:var(--s2) var(--s3);margin:var(--s3) 0;font-size:var(--fs-s)}
+.sum .lab{font-weight:700}
 .sum p{margin:4px 0}
 .sum p.unc{text-decoration:underline dotted var(--red)}
-.sum ol{margin:4px 0;padding-left:20px;font-size:12px}
-.form{display:grid;gap:8px}
-.form label{display:grid;gap:3px;font-size:12.5px;color:var(--muted)}
+.sum ol{margin:4px 0;padding-left:20px}
+.form{display:grid;gap:var(--s2)}
+.form label{display:grid;gap:3px;font-size:var(--fs-s);color:var(--muted)}
 .form label>*{color:var(--ink)}
-.form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.dlg .form textarea{min-height:110px;font:13px/1.4 Inter,system-ui,sans-serif}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.form [data-for]{display:grid;gap:var(--s2)}
+.form [data-for][hidden]{display:none}
+.form fieldset{border:0;margin:0;padding:0;display:flex;gap:var(--s4);flex-wrap:wrap}
+.form legend{font-size:var(--fs-s);color:var(--muted);padding:0;margin-bottom:3px}
+.form fieldset label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:var(--fs)}
+.dlg .form textarea{min-height:110px;font:14px/1.4 Inter,system-ui,sans-serif}
+.dlg .form textarea.short{min-height:64px}
 .dlg select[multiple]{min-height:90px}
-.vb{display:inline-block;color:#fff;font-weight:700;font-size:11px;padding:1px 6px;border-radius:9px;white-space:nowrap}
+.vb{display:inline-block;color:#fff;font-weight:700;font-size:var(--fs-s);padding:0 7px;border-radius:9px;white-space:nowrap}
 table.steps tr[data-sid]{cursor:pointer}
 table.steps tr[data-sid]:hover td{background:var(--panel)}
-table.steps tr.sel td{background:color-mix(in srgb,var(--sensor) 20%,transparent)}
+table.steps tr.sel td{background:color-mix(in srgb,var(--link) 20%,transparent)}
 table.steps tr.ch td{font-weight:700;background:var(--panel)}
 .sw2{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
-.tl{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+.tl{display:flex;gap:var(--s2);align-items:center;margin:var(--s2) 0 2px}
 .tl input{flex:1;min-height:0;padding:0}
-.tl button{min-width:40px;padding:0 8px;min-height:30px}
-.drawbar{position:absolute;top:10px;left:10px;right:10px;margin:0 auto;max-width:660px;background:#0d0f11;color:#fff;border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;z-index:5}
+.tl button{min-width:40px;padding:0 var(--s2);min-height:30px}
+.drawbar{position:absolute;top:10px;left:10px;right:10px;margin:0 auto;max-width:660px;background:#0d0f11;color:#fff;border-radius:8px;padding:6px 10px;display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;font-size:var(--fs-s);z-index:5}
 .drawbar[hidden]{display:none}
 .drawbar select{width:auto;min-height:30px;background:#22272c;color:#fff;border-color:#3a4148}
 .drawbar button{min-height:30px;background:#22272c;color:#fff;border-color:#3a4148}
 #cy.drawing{cursor:crosshair}
-.pinhint{position:absolute;left:10px;bottom:12px;font-size:11.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;max-width:50%}
+.pinhint{position:absolute;left:10px;bottom:12px;font-size:var(--fs-s);color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px var(--s2);max-width:50%}
 .pinhint[hidden]{display:none}
 .picker tbody tr[data-h]{cursor:pointer}
 .picker tbody tr[data-h]:hover td{background:var(--panel)}
-@media(max-width:1100px){.main{grid-template-columns:220px minmax(0,1fr)}aside.r{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none}}
-@media(max-width:700px){.main{grid-template-columns:minmax(0,1fr)}aside.l{order:2;border-right:0;border-top:1px solid var(--line)}.stage{order:1;height:68vh}aside.r{order:3}.bar .acts{margin-left:0}.kpis b{font-size:21px}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:1100px){.main,body.lclosed .main{grid-template-columns:minmax(0,1fr)}aside.l{border-right:0;border-bottom:1px solid var(--line)}aside.r{border-left:0;border-top:1px solid var(--line);max-height:none}.stage{height:72vh}.qn{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
+<script>try{var t=localStorage.getItem('parry.theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <header class="bar">
   <div><h1 id="title">Asset map viewer</h1><div class="meta" id="meta">Load a parrymatrix.assetmap/1 export to begin.</div><div class="meta hubonly" id="hubmeta"></div></div>
   <div class="acts">
-    <button id="bOpen" class="pri fileonly">Open JSON</button><input type="file" id="file" accept=".json,application/json" hidden>
-    <button id="bPaste" class="fileonly">Paste JSON</button>
-    <button id="bSample" class="fileonly">Sample</button>
-    <button id="bCases" class="hubonly">Cases</button>
-    <button id="bDraw" class="hubonly" aria-pressed="false">Draw chain</button>
-    <button id="bRefresh" class="hubonly" title="Re-read OpenCTI now (it is also re-read every 60 s)">Refresh</button>
-    <button id="bPng">Export image</button>
-    <button id="bOut" class="hubonly">Sign out</button>
+    <button id="bOpen" class="pri fileonly">Open JSON</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Asset map JSON file">
+    <button id="bDraw" class="pri hubonly" aria-pressed="false">Draw chain</button>
+    <button id="bAdd">Add host</button>
+    <details class="more" id="more"><summary>More</summary><div class="menu">
+      <button id="bPaste" class="fileonly">Paste JSON</button>
+      <button id="bSample" class="fileonly">Load sample</button>
+      <button id="bSave">Export map JSON</button>
+      <button id="bCases" class="hubonly">Cases</button>
+      <button id="bRefresh" class="hubonly" title="Re-read OpenCTI now (it is also re-read every 60 s)">Refresh from OpenCTI</button>
+      <button id="bPng">Export image</button>
+      <button id="bOut" class="hubonly">Sign out</button>
+    </div></details>
+    <select id="themeSel" aria-label="Colour theme" title="Colour theme: follow the system, or always light or dark">
+      <option value="system">Theme: system</option><option value="light">Theme: light</option><option value="dark">Theme: dark</option></select>
   </div>
 </header>
 <div class="warn" id="warn" role="status"></div>
 <div class="hubmsg" id="hubmsg" role="status" hidden></div>
 <nav class="kpis" id="kpis" aria-label="Summary"></nav>
 <div class="main">
-  <aside class="l">
+  <aside class="l" id="left" aria-label="Map options">
     <h3>View</h3>
     <div class="seg" id="views">
-      <button data-v="overview">Overview</button><button data-v="subnets">Subnets</button>
+      <button data-v="overview">Overview</button><button data-v="subnets">All hosts</button>
       <button data-v="logflow">Log flow</button><button data-v="keyterrain">Key terrain</button>
     </div>
+    <p class="hint" id="viewHint" hidden></p>
     <div id="ktBox" hidden><h3>Asset</h3><select id="ktSel" aria-label="Key terrain asset"></select></div>
     <h3>Colour by</h3>
     <select id="lens" aria-label="Colour nodes by">
@@ -219,43 +283,43 @@ table.steps tr.ch td{font-weight:700;background:var(--panel)}
       <option value="kt">Key-terrain visibility</option><option value="age">Last seen</option>
     </select>
     <div id="telBox" hidden style="margin-top:6px"><select id="telSel" aria-label="Telemetry category"></select></div>
-    <h3>Filter</h3>
-    <input type="search" id="q" placeholder="name, IP or key:value" aria-label="Filter nodes" autocomplete="off">
-    <p class="hint"><span id="qn"></span> Try <code>coverage:dark</code> <code>subnet:10.30</code> <code>os:windows</code> <code>role:collector</code> <code>tel:zeek_conn</code> <code>kt:yes</code> <code>tag:compromised</code> <code>blind:yes</code><span class="hubonly"> <code>ir:contained</code> <code>chain:initial-access</code></span>. Press / to focus.</p>
     <h3>Show</h3>
     <label class="chk"><input type="checkbox" id="oFwd"> Log-forwarding edges</label>
     <label class="chk"><input type="checkbox" id="oObs"> Sensor coverage edges</label>
     <label class="chk"><input type="checkbox" id="oLbl" checked> Labels</label>
-    <label class="chk" id="oGridL"><input type="checkbox" id="oGrid" checked> Grid inside subnets</label>
     <h3>Legend</h3>
     <div class="leg" id="legend"></div>
-    <div class="leg" style="margin-top:8px">
-      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1 14.5,4.5 14.5,11.5 8,15 1.5,11.5 1.5,4.5" fill="var(--sensor)"/></svg></span>Sensor or sensor host</div>
-      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="4" fill="var(--muted)"/></svg></span>Log collector</div>
-      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="8,1 15,8 8,15 1,8" fill="var(--muted)"/></svg></span>IP with no owner (dark/conflict)</div>
-      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="3 2"/></svg></span>IPs resolved from DNS/logons</div>
-      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="8" cy="8" r="4" fill="var(--muted)" stroke="var(--ink)" stroke-width="1.5"/></svg></span>Key terrain</div>
-      <div><span class="sh"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="3 2"/></svg></span>Subnet with no sensor</div>
-    </div>
-    <h3>Annotations</h3>
+    <div id="annBox"><h3>Annotations</h3>
     <p class="hint" id="annN">None yet. Tag nodes from the details panel.</p>
     <div class="seg fileonly" style="margin-top:6px"><button id="bAnnOut">Copy out</button><button id="bAnnIn">Paste in</button></div>
-    <button id="bAnnImp" class="hubonly" data-h="imp" hidden style="margin-top:6px;width:100%">Import into OpenCTI</button>
+    <button id="bAnnImp" class="hubonly" data-h="imp" hidden style="margin-top:6px;width:100%">Import into OpenCTI</button></div>
     <h3>Provenance</h3>
     <div class="prov" id="prov"><span>No data loaded.</span></div>
   </aside>
   <section class="stage" id="stage" aria-label="Network map">
-    <div id="cy"></div>
-    <div class="over" id="empty"><div><h2 style="font-size:20px;margin-bottom:6px">Drop an asset map export here</h2><p class="mut" style="margin:0 0 12px">Or use Open JSON. The file stays in this browser; nothing is uploaded.</p><button id="bOpen2">Open JSON</button> <button id="bSample2">Load sample</button></div></div>
-    <div class="over" id="msg" hidden><div id="msgT"></div></div>
-    <div class="busy" id="busy" hidden>Laying out…</div>
-    <div class="drawbar" id="drawBar" role="status" hidden><b>Drawing</b><select id="dbChain" aria-label="Chain being drawn"></select><span id="dbMsg"></span><button id="dbStop" style="margin-left:auto">Done</button></div>
-    <div class="pinhint" id="pinHint" hidden></div>
-    <div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zRe">Re-layout</button></div>
+    <div class="tools">
+      <button id="bLeft" aria-expanded="true" aria-controls="left" title="Show or hide the view, colour and legend options">Options</button>
+      <div class="find" role="search">
+        <input type="search" id="q" role="combobox" aria-expanded="false" aria-controls="qres" aria-autocomplete="list" aria-label="Search hosts, IPs and subnets, or filter with key:value" placeholder="Search a host, IP or subnet…  or filter: cov:dark  kt:yes  ir:compromised" autocomplete="off" spellcheck="false">
+        <div class="qres" id="qres" role="listbox" aria-label="Search results" hidden></div>
+      </div>
+      <span class="qn" id="qn" role="status"></span>
+    </div>
+    <nav class="crumbs" id="crumbs" aria-label="Where you are on the map" hidden><ol id="crumbL"></ol>
+      <div class="pager" id="pager" hidden><input type="search" id="hq" placeholder="Find in this subnet" aria-label="Find a host in this subnet" autocomplete="off" spellcheck="false"><span id="pgN"></span><button id="pgP" aria-label="Previous page">‹</button><button id="pgX" aria-label="Next page">›</button></div></nav>
+    <div class="cywrap">
+      <div id="cy"></div>
+      <div class="over" id="empty"><div><h2 style="font-size:20px;margin-bottom:6px">Drop an asset map export here</h2><p class="mut" style="margin:0 0 12px">Or use Open JSON. The file stays in this browser; nothing is uploaded.</p><button id="bOpen2">Open JSON</button> <button id="bSample2">Load sample</button></div></div>
+      <div class="over" id="msg" hidden><div id="msgT"></div></div>
+      <div class="busy" id="busy" hidden>Laying out…</div>
+      <div class="drawbar" id="drawBar" role="status" hidden><b>Drawing</b><select id="dbChain" aria-label="Chain being drawn"></select><span id="dbMsg"></span><button id="dbStop" style="margin-left:auto">Done</button></div>
+      <div class="pinhint" id="pinHint" hidden></div>
+      <div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zRe" title="Lay this view out again (ignores the pinned layout)">Re-layout</button></div>
+    </div>
   </section>
-  <aside class="r">
+  <aside class="r" aria-label="Details">
     <div class="tabs" role="tablist"><button role="tab" id="tD" aria-selected="true">Details</button><button role="tab" id="tI" class="hubonly" aria-selected="false">Intel</button><button role="tab" id="tC" class="hubonly" aria-selected="false">Chains</button><button role="tab" id="tG" aria-selected="false">Gaps</button></div>
-    <div class="pane det" id="det"><p class="mut">Click a node to see its details. Double-click a subnet in Overview to open it.</p></div>
+    <div class="pane det" id="det"><p class="mut">Click a subnet to open it, or search for a host.</p></div>
     <div class="pane" id="intel" hidden><p class="mut">Click a host or IP to see what OpenCTI holds on it.</p></div>
     <div class="pane" id="chains" hidden></div>
     <div class="pane" id="gaps" hidden></div>
@@ -270,7 +334,7 @@ table.steps tr.ch td{font-weight:700;background:var(--panel)}
 </form></div>
 <div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><div id="mB"></div><div class="row" id="mR"></div></div></div>
 <div id="tip" hidden></div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" hidden></div>
 <script type="application/json" id="sample">{
  "schema": "parrymatrix.assetmap/1",
  "exported": "2026-12-02T08:59:00Z",
@@ -17529,29 +17593,50 @@ const fmt=n=>n==null||n===''?'—':Number(n).toLocaleString();
 const dt=s=>{if(!s)return '—';const d=new Date(s);return isNaN(d)?String(s):d.toISOString().slice(0,16).replace('T',' ')+'Z'};
 const L=x=>String(x??'').toLowerCase();
 const SA=(()=>{try{return window.top===window.self}catch(e){return false}})();
-const TAGS={'patient-zero':['Patient zero','#c2187a'],compromised:['Compromised','#e8251a'],suspicious:['Suspicious','#d99a00'],contained:['Contained','#2f6fde'],cleared:['Cleared','#2e9e5b']};
+// IR status / annotation tags: label, palette key of the ring colour, ring line style (colour is never the only cue)
+const TAGS={'patient-zero':['Patient zero','pz','double'],compromised:['Compromised','dark','solid'],suspicious:['Suspicious','fwd','dashed'],contained:['Contained','sensor','dotted'],cleared:['Cleared','agent','solid']};
 
-let D=null,fromSample=false,cy=null,C={},ann={},pendingFocus=null;
+/* ---------- budgets (v2 plan, section 2): never draw more than a few hundred elements; summarise, then drill down ---------- */
+const MAX_FORCE=300;    // no force-directed layout above this many visible nodes: precomputed grid or concentric instead
+const FORCE_OK=120;     // an overview this small is laid out with fcose (sensors settle next to what they watch)
+const ALL_MAX=300;      // "All hosts" draws every node at once, so it is offered only up to this many
+const PAGE=150;         // hosts per page inside one subnet
+const CLUSTER_AT=60;    // more subnets than this: the overview groups them into clusters
+const KEEP_MAX=120;     // key terrain, sensors and collectors kept as their own nodes on an overview
+const NOSUB='grp:none'; // pseudo-subnet for nodes that are in no known subnet
+
+let D=null,fromSample=false,cy=null,C={},ann={},pendingFocus=null,VI={},MAN=new Map();
 const N=new Map(),inSub=new Map(),obsBy=new Map(),obsOf=new Map(),fwdTo=new Map(),fwdFrom=new Map(),claims=new Map(),claimedBy=new Map(),cat=new Map();
-const st={view:'subnets',lens:'coverage',tel:'',kt:'',showFwd:false,showObs:false,labels:true,grid:true,q:''};
+const members=new Map(),clusterOf=new Map(),SIDX=new Map(),ORD=new Map(),LAYC=new Map();
+let CLUSTERS=[];
+const st={view:'overview',cluster:null,subnet:null,page:0,hq:'',chain:'',lens:'coverage',tel:'',kt:'',showFwd:false,showObs:false,labels:true,q:''};
+const PERF={render:0,layout:'',els:0,built:0};
 
 /* ---------- small UI helpers ---------- */
 let toastT;
 function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
-function modal(title,body,buttons){$('#modal').dataset.sticky='';$('#mT').textContent=title;const b=$('#mB');b.innerHTML='';if(typeof body==='string')b.innerHTML=body;else b.append(body);
-  const r=$('#mR');r.innerHTML='';for(const [label,fn,pri] of [...buttons,['Close',()=>closeModal()]]){const x=document.createElement('button');x.textContent=label;if(pri){x.style.background='var(--ink)';x.style.color='var(--bg)'}x.onclick=fn;r.append(x)}
-  $('#modal').hidden=false;setTimeout(()=>($('#mB textarea')||r.lastChild).focus(),0)}
-function closeModal(){$('#modal').hidden=true;$('#modal').dataset.sticky=''}
+function modal(title,body,buttons){$('#modal').dataset.sticky='';$('#modal .dlg').classList.remove('sm');$('#mT').textContent=title;const b=$('#mB');b.innerHTML='';if(typeof body==='string')b.innerHTML=body;else b.append(body);
+  const r=$('#mR');r.innerHTML='';for(const [label,fn,pri] of [...buttons,['Close',()=>closeModal()]]){const x=document.createElement('button');x.textContent=label;if(pri)x.className='pri2';x.type='button';x.onclick=fn;r.append(x)}
+  $('#modal').hidden=false;setTimeout(()=>($('#mB textarea')||$('#mB input')||r.lastChild).focus(),0)}
+function closeModal(){$('#modal').hidden=true;$('#modal').dataset.sticky='';$('#modal .dlg').classList.remove('sm')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!$('#modal').dataset.sticky)closeModal()});
 function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove()}
 async function copyText(t,what){try{await navigator.clipboard.writeText(t);toast(what+' copied to clipboard')}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.readOnly=true;modal('Copy '+what,ta,[]);setTimeout(()=>ta.select(),0)}}
 function csv(rows){return rows.map(r=>r.map(v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n')}
 
-/* ---------- colours from CSS (resolves light-dark) ---------- */
+/* ---------- colours from CSS (one palette for the page and for Cytoscape; resolves light-dark) ---------- */
+const PAL={bg:'bg',card:'card',panel:'panel',line:'line',ink:'ink',muted:'muted',faint:'faint',red:'red',link:'link',agent:'agent',fwd:'fwd',dark:'dark',conf:'conf',
+  sensor:'sensor',manual:'manual',ext:'ext',pz:'pz',okS:'ok-s',warnS:'warn-s',badS:'bad-s',naS:'na-s',noneS:'none-s'};
 function palette(){const p=document.createElement('span');p.style.display='none';document.body.append(p);const o={};
-  for(const k of ['bg','card','panel','line','ink','muted','faint','red','agent','fwd','dark','conf','sensor']){p.style.color=`var(--${k})`;o[k]=getComputedStyle(p).color}p.remove();return o}
+  for(const [k,v] of Object.entries(PAL)){p.style.color=`var(--${v})`;o[k]=getComputedStyle(p).color}p.remove();return o}
+const covCol=c=>({agent:C.agent,forwarded:C.fwd,dark:C.dark,conflict:C.conf,sensor:C.sensor,manual:C.manual,external:C.ext}[c]||C.muted);
+// one shape per coverage, used on the canvas, in the legend and beside every coverage word
+const SHAPE={agent:'<circle cx="8" cy="8" r="6"/>',forwarded:'<rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/>',dark:'<polygon points="8,1 15,8 8,15 1,8"/>',
+  conflict:'<polygon points="8,2 15,14 1,14"/>',sensor:'<polygon points="8,1 14.5,4.5 14.5,11.5 8,15 1.5,11.5 1.5,4.5"/>',collector:'<rect x="1" y="3" width="14" height="10" rx="4"/>',
+  manual:'<circle cx="8" cy="8" r="5.5" fill-opacity=".35" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>',external:'<polygon points="8,1 10,6 15.5,6 11,9.5 12.7,15 8,11.7 3.3,15 5,9.5 .5,6 6,6"/>'};
+const shape=(k,col)=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="color:${col};fill:${col}">${SHAPE[k]||SHAPE.agent}</svg>`;
 
-/* ---------- data ---------- */
+/* ---------- data: validate, layer the manual nodes, index once ---------- */
 function validate(j){
   if(!j||typeof j!=='object'||Array.isArray(j))return 'The file is not a JSON object.';
   if(typeof j.schema!=='string'||!j.schema.startsWith('parrymatrix.assetmap/'))return `Expected schema "parrymatrix.assetmap/1", found ${JSON.stringify(j.schema??null)}.`;
@@ -17559,8 +17644,9 @@ function validate(j){
   return '';
 }
 const push=(m,k,v)=>{let a=m.get(k);if(!a)m.set(k,a=[]);if(!a.includes(v))a.push(v)};
+const ipsOf=n=>n.ips||(n.ip?[n.ip]:[]);
 function index(j){
-  for(const m of [N,inSub,obsBy,obsOf,fwdTo,fwdFrom,claims,claimedBy,cat])m.clear();
+  for(const m of [N,inSub,obsBy,obsOf,fwdTo,fwdFrom,claims,claimedBy,cat,members,clusterOf,SIDX,ORD,LAYC])m.clear();
   for(const c of j.categories||[])cat.set(c.key,c);
   for(const n of j.nodes)if(n&&n.id)N.set(n.id,n);
   let bad=0;
@@ -17571,70 +17657,124 @@ function index(j){
     else if(e.type==='claimed_by'){push(claims,e.source,e.target);push(claimedBy,e.target,e.source)}
     return true});
   for(const n of j.nodes)if(n.type==='subnet')for(const s of n.sensorIds||[])if(N.has(s)){push(obsBy,n.id,s);push(obsOf,s,n.id)}
+  // membership: every node that is not a subnet belongs to its first subnet, or to the "no known subnet" group
+  for(const n of j.nodes)if(n.type==='subnet')members.set(n.id,[]);
+  const none=[];
+  for(const n of j.nodes){if(n.type==='subnet'||n.type==='external')continue;const p=(inSub.get(n.id)||[])[0];(p&&members.get(p)||none).push(n.id)}
+  if(none.length){members.set(NOSUB,none);N.set(NOSUB,{id:NOSUB,type:'subnet',pseudo:true,label:'Not in a known subnet',cidr:'no known subnet',
+    counts:{ips:none.length,agent:none.filter(i=>N.get(i).coverage==='agent').length,forwarded:none.filter(i=>N.get(i).coverage==='forwarded').length,
+      dark:none.filter(i=>N.get(i).coverage==='dark').length,conflict:none.filter(i=>N.get(i).coverage==='conflict').length,onWire:0},onWirePct:0,telemetry:[]})}
+  for(const n of j.nodes)SIDX.set(n.id,L([n.label,n.cidr,n.ip,n.value,...(n.names||[]),...(n.ips||[]),n.id,n.os,n.vendor,n.keyTerrain?.label,n.manual?'manual':''].filter(Boolean).join(' ')));
+  buildClusters();
   return bad;
 }
 const catName=k=>cat.get(k)?.name||k;
-const covOf=n=>n.type==='sensor'?'sensor':n.type==='subnet'?'':(n.coverage||'');
+const covOf=n=>n.type==='sensor'?'sensor':n.type==='external'?'external':n.type==='subnet'||n.type==='cluster'?'':(n.coverage||'');
 const isColl=n=>n.type==='host'&&((n.roles||[]).includes('log collector')||fwdFrom.has(n.id));
 const isSens=n=>n.type==='sensor'||(n.roles||[]).includes('sensor/collector');
-const blind=s=>!(obsBy.get(s.id)||[]).length;
+const blind=s=>s.type==='cluster'?s.blindN===s.subnets.length:!(obsBy.get(s.id)||[]).length;
 const subs=()=>D.nodes.filter(n=>n.type==='subnet');
-const nameOf=n=>n?(n.label||n.cidr||n.ip||n.id):'';
-const pctCol=s=>blind(s)?C.red:(s.onWirePct>=80?C.ink:s.onWirePct>=40?C.fwd:C.red);
+const tiles=()=>N.has(NOSUB)?[...subs(),N.get(NOSUB)]:subs();
+const exts=()=>D.nodes.filter(n=>n.type==='external');
+const nameOf=n=>n?(n.label||n.cidr||n.ip||n.value||n.id):'';
+const pctCol=s=>s.pseudo?C.muted:blind(s)?C.red:(s.onWirePct>=80?C.ink:s.onWirePct>=40?C.fwd:C.red);
+const hostish=n=>!!n&&(n.type==='host'||n.type==='ip');
+const subOf=id=>{const s=(inSub.get(id)||[])[0];return s&&members.has(s)?s:(members.get(NOSUB)||[]).includes(id)?NOSUB:null};
+
+/* clusters: with more than CLUSTER_AT subnets the overview shows one tile per group. An explicit site or VLAN on the
+   subnets wins; otherwise the IPv4 prefix that splits them most evenly. A group of one stays a plain subnet tile. */
+function v4(c){const m=String(c||'').match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)(?:\/(\d+))?$/);return m?{n:((+m[1]*256+ +m[2])*256+ +m[3])*256+ +m[4],len:m[5]==null?32:+m[5]}:null}
+function prefixKey(n,p){const size=2**(32-p),b=Math.floor(n/size)*size;return [Math.floor(b/16777216)%256,Math.floor(b/65536)%256,Math.floor(b/256)%256,b%256].join('.')+'/'+p}
+function buildClusters(){
+  CLUSTERS=[];const ss=tiles();if(ss.length<=CLUSTER_AT)return;
+  const group=keyOf=>{const g=new Map();for(const s of ss){const k=keyOf(s);let a=g.get(k);if(!a)g.set(k,a=[]);a.push(s)}return g};
+  let g=null;
+  for(const f of ['site','vlan'])if(ss.filter(s=>s[f]!=null&&s[f]!=='').length>=ss.length*.8){g=group(s=>s[f]!=null&&s[f]!==''?`${f==='vlan'?'VLAN':'Site'} ${s[f]}`:'Other subnets');break}
+  if(!g){let best=null;
+    for(const p of [16,20,12,8,22]){const m=group(s=>{const a=v4(s.cidr);return a&&a.len>=p?prefixKey(a.n,p):a?s.cidr:String(s.cidr||'').includes(':')?'IPv6 subnets':'Other subnets'});
+      const big=Math.max(...[...m.values()].map(a=>a.length));
+      const score=(m.size>CLUSTER_AT?(m.size-CLUSTER_AT)*4:0)+(big>CLUSTER_AT?(big-CLUSTER_AT)*4:0)+Math.abs(m.size-Math.sqrt(ss.length)*1.5)+(m.size<2?1e4:0);
+      if(!best||score<best.score)best={score,m}}
+    g=best.m}
+  for(const [k,arr] of g){if(arr.length<2)continue;
+    const c={id:'cluster:'+k,type:'cluster',label:k,cidr:k,subnets:arr.map(s=>s.id),counts:{ips:0,agent:0,forwarded:0,dark:0,conflict:0,onWire:0,manual:0},blindN:0};
+    for(const s of arr){for(const f of Object.keys(c.counts))c.counts[f]+=(s.counts||{})[f]||0;if(!s.pseudo&&!(obsBy.get(s.id)||[]).length)c.blindN++;clusterOf.set(s.id,c.id)}
+    c.onWirePct=c.counts.ips?Math.round(100*c.counts.onWire/c.counts.ips):0;
+    CLUSTERS.push(c);N.set(c.id,c)}
+}
+const ipKey=c=>{const a=v4(c);return a?a.n:Infinity};
+const tileSort=(a,b)=>ipKey(a.cidr)-ipKey(b.cidr)||String(a.label).localeCompare(String(b.label),undefined,{numeric:true});
+function rank(n){if(n.keyTerrain)return 0;if(isSens(n)||isColl(n))return 1;return {agent:2,forwarded:3,manual:4,conflict:5,dark:6}[covOf(n)]??7}
+/* the hosts of one subnet in display order (key terrain, sensors, then by coverage and name): the order pages follow */
+function order(sid){let a=ORD.get(sid);if(!a){a=(members.get(sid)||[]).slice().sort((x,y)=>{const p=N.get(x),q=N.get(y);return rank(p)-rank(q)||nameOf(p).localeCompare(nameOf(q),undefined,{numeric:true})});ORD.set(sid,a)}return a}
 
 function load(j,isSample){
   const err=validate(j);if(err){toast(err,5000);return}
-  D=j;fromSample=!!isSample;
+  fromSample=!!isSample;
+  if(!HUB.on)j=relayer?manualLayer(BASE,[...MAN.values()]):adoptManual(j);   // offline: manual nodes live in this browser and travel in the exported file
+  relayer=false;SUP=new Map((j.manualSuperseded||[]).map(x=>[x.id,x]));
+  D=j;
   const bad=index(j);
   D._warn=[...(j.warnings||[])];
   if(j.schema!=='parrymatrix.assetmap/1')D._warn.unshift(`Schema ${j.schema} is newer than this viewer knows (assetmap/1). Some fields may be ignored.`);
   if(bad)D._warn.unshift(`${bad} edge(s) pointed at missing nodes and were dropped.`);
+  for(const s of j.manualSuperseded||[])D._warn.push(`${s.id.split(':').slice(1).join(':')} was added by hand and now appears in the logs (open it to remove the manual entry)`);
   try{ann=JSON.parse(localStorage.getItem(annKey())||'{}')||{}}catch(e){ann={}}
   for(const k of Object.keys(ann))if(!N.has(k))delete ann[k];
   const kts=(D.keyTerrain||[]);st.kt=kts.find(k=>k.nodeId)?.key||kts[0]?.key||'';
   const cats=telCats();if(!cats.includes(st.tel))st.tel=cats.find(k=>cat.get(k)?.layer==='network')||cats[0]||'';
-  if(N.size>2500&&st.view==='subnets'){st.view='overview';toast('Large export: starting in Overview. Subnets view may be slow.',5000)}
+  // a small estate fits on one screen: start with every host. Anything bigger starts as subnets only.
+  if(!keepView){st.view=allOk()?'subnets':'overview';st.cluster=null;st.subnet=null;st.page=0;st.hq='';st.chain=''}
+  else{if(st.subnet&&!members.has(st.subnet)){st.view='overview';st.subnet=null}if(st.cluster&&!N.has(st.cluster))st.cluster=null;if(st.view==='subnets'&&!allOk())st.view='overview'}
+  keepView=false;
   $('#empty').hidden=true;
   header();kpis();prov();fillSelects();gaps();annCount();
-  $('#det').innerHTML='<p class="mut">Click a node to see its details. Double-click a subnet in Overview to open it.</p>';
+  $('#det').innerHTML='<p class="mut">Click a subnet to open it, or search for a host.</p>';
   render();
-  if(HUB.on)hubLoaded();
+  if(HUB.on){if(HUB.reloading)HUB.reloading=false;else hubLoaded()}
 }
+let keepView=false,relayer=false,SUP=new Map();
+const drawable=()=>D.nodes.length+(N.has(NOSUB)?1:0);
+const allOk=()=>drawable()<=ALL_MAX;
 const annKey=()=>'assetmap-ann:'+(D?.case?.id||'nocase');
 function telCats(){const s=new Set();for(const n of D.nodes){for(const k of n.telemetry||[])s.add(k);for(const k of n.onWire||[])s.add(k)}
-  const order=[...cat.keys()];return [...s].sort((a,b)=>(order.indexOf(a)+1||999)-(order.indexOf(b)+1||999))}
+  const o=[...cat.keys()];return [...s].sort((a,b)=>(o.indexOf(a)+1||999)-(o.indexOf(b)+1||999))}
 
 /* ---------- header, KPIs, provenance ---------- */
 function header(){
   const c=D.case||{},s=D.source||{};
   $('#title').innerHTML=esc(c.name||'Untitled case')+(fromSample?'<span class="tagS">SYNTHETIC SAMPLE</span>':'');
   $('#meta').textContent=[c.id,c.customer,c.analyst&&('analyst '+c.analyst),s.from&&`${dt(s.from)} → ${dt(s.to)}`].filter(Boolean).join(' · ');
-  const w=$('#warn');w.innerHTML=D._warn.length?'<b>Partial data:</b>'+D._warn.map(esc).join(' · '):'';
+  const w=$('#warn');w.innerHTML=D._warn.length?'<b>Note:</b>'+D._warn.map(esc).join(' · '):'';
   document.title=(c.id?c.id+' · ':'')+'Asset map';
   if(HUB.on)paintHub();
 }
 function kpis(){
   const s=D.summary||{},ns=D.nodes,ss=subs();
-  const hosts=ns.filter(n=>n.type==='host'),ips=ns.filter(n=>n.type==='ip');
+  const hosts=ns.filter(n=>n.type==='host'&&!n.manual),ips=ns.filter(n=>n.type==='ip'&&!n.manual),man=ns.filter(n=>n.manual&&n.type!=='subnet');
   const v=(k,f)=>s[k]??f;
   const kt=D.keyTerrain||[],ktF=kt.filter(k=>k.nodeId).length;
   const hv=D.highValueTtps||[],hvB=hv.filter(t=>/blind|no analytic/i.test(t.status)).length;
   const nb=ss.filter(blind).length;
+  // [figure, label, what a click filters to or opens, red when it is a problem, always shown]
   const T=[
-    [v('agent_hosts',hosts.filter(h=>h.coverage==='agent').length),'Agent hosts','coverage:agent'],
-    [v('forwarded_hosts',hosts.filter(h=>h.coverage==='forwarded').length),'Forwarded hosts','coverage:forwarded'],
-    [v('unmanaged_ips',ips.filter(h=>h.coverage==='dark').length),'Dark IPs','coverage:dark',1],
-    [v('conflict_ips',ips.filter(h=>h.coverage==='conflict').length),'Conflict IPs','coverage:conflict'],
-    [`${nb}/${ss.length}`,'Subnets with no sensor','#g-blind',nb>0],
+    [v('agent_hosts',hosts.filter(h=>h.coverage==='agent').length),'Agent hosts','cov:agent',0,1],
+    [v('forwarded_hosts',hosts.filter(h=>h.coverage==='forwarded').length),'Forwarded hosts','cov:forwarded'],
+    [v('unmanaged_ips',ips.filter(h=>h.coverage==='dark').length),'Dark IPs','cov:dark',1,1],
+    [v('conflict_ips',ips.filter(h=>h.coverage==='conflict').length),'Conflict IPs','cov:conflict'],
+    [ss.length?`${nb}/${ss.length}`:0,'Subnets with no sensor','#g-blind',nb>0],
     [v('observers',ns.filter(isSens).length),'Observers','role:sensor'],
-    [`${ktF}/${kt.length}`,'Key terrain found','#g-kt',ktF<kt.length],
-    [`${hvB}/${hv.length}`,'High-value TTPs blind','#g-hv',hvB>0],
+    [kt.length?`${ktF}/${kt.length}`:0,'Key terrain found','#g-kt',ktF<kt.length],
+    [hv.length?`${hvB}/${hv.length}`:0,'High-value TTPs blind','#g-hv',hvB>0],
+    [man.length,'Added by hand','manual:yes'],
   ];
-  $('#kpis').innerHTML=T.map(([n,l,q,bad])=>`<button data-q="${esc(q)}"><b class="${bad&&String(n)!=='0'?'bad':''}">${esc(typeof n==='number'?fmt(n):n)}</b><span>${esc(l)}</span></button>`).join('');
+  // zero counts say nothing: leave them out (the first and third always show, so the strip never looks broken)
+  const zero=n=>n===0||/^0(\/|$)/.test(String(n));
+  $('#kpis').innerHTML=T.filter(([n,,,bad,keep])=>keep||!zero(n)||(bad&&typeof n==='string')).map(([n,l,q,bad])=>`<button data-q="${esc(q)}"><b class="${bad&&String(n)!=='0'?'bad':''}">${esc(typeof n==='number'?fmt(n):n)}</b><span>${esc(l)}</span></button>`).join('');
 }
 function prov(){
   const s=D.source||{},g=D.settings||{},on=b=>b?'on':'off';
-  const R=[['Exported',dt(D.exported)],['Cluster',s.cluster],['Window',s.from?`${dt(s.from)} → ${dt(s.to)}`:''],['Fetched',dt(s.fetched)],
+  const R=[['Exported',D.exported?dt(D.exported):''],['Cluster',s.cluster],['Window',s.from?`${dt(s.from)} → ${dt(s.to)}`:''],['Fetched',s.fetched?dt(s.fetched):''],
     ['Host indices',[].concat(s.hostIndices||[]).join(', ')],['Net indices',[].concat(s.netIndices||[]).join(', ')],
     ['Settings',`equivalents ${on(g.dataSourceEquivalents)}, passthrough ${on(g.networkPassthrough)}, EDR covers native ${on(g.edrCoversNative)}`],
     ['Platforms',(g.environmentPlatforms||[]).join(', ')],['Nodes / edges',`${fmt(D.nodes.length)} / ${fmt(D.edges.length)}`]];
@@ -17647,55 +17787,108 @@ function fillSelects(){
   $('#ktSel').innerHTML=(D.keyTerrain||[]).map(k=>`<option value="${esc(k.key)}">${esc(k.label||k.key)}${k.nodeId?'':' (not seen)'}</option>`).join('');
   $('#ktSel').value=st.kt;
 }
+const family=()=>['overview','subnet','chain'].includes(st.view)?'overview':st.view;
 function syncControls(){
-  $$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
+  $$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===family()));
+  const all=$('#views [data-v=subnets]'),ok=!D||allOk();all.disabled=!ok;
+  all.title=ok?'Every host at once, grouped by subnet':`Too many nodes to draw at once (${D?fmt(drawable()):''}, limit ${ALL_MAX}): open a subnet from Overview, or search`;
+  const vh=$('#viewHint');vh.hidden=ok;vh.textContent=ok?'':'All hosts is off for an estate this size. Open a subnet from Overview, or search.';
   $('#ktBox').hidden=st.view!=='keyterrain';$('#telBox').hidden=st.lens!=='tel';
-  $('#lens').value=st.lens;$('#oGridL').hidden=st.view!=='subnets';$('#oGrid').checked=st.grid;$('#oFwd').checked=st.showFwd;$('#oObs').checked=st.showObs;$('#oLbl').checked=st.labels;
+  $('#lens').value=st.lens;$('#oFwd').checked=st.showFwd;$('#oObs').checked=st.showObs;$('#oLbl').checked=st.labels;
 }
 
-/* ---------- graph elements ---------- */
+/* ---------- graph elements: built from the index for the level on screen, never the whole estate ---------- */
 function nodeEl(n,extra={}){
   const cls=[];if(n.keyTerrain)cls.push('kt');if(n.ipSource==='resolved')cls.push('resolved');if(isColl(n))cls.push('collector');if(isSens(n))cls.push('sensorish');
-  const d={id:n.id,rid:n.id,type:n.type,label:(n.keyTerrain?'★ ':'')+nameOf(n),...extra};
-  const tg=tagOf(n.id);if(tg&&TAGS[tg]){d.tag=tg;d.tagc=TAGS[tg][1]}
+  if(n.manual)cls.push('manual');if(n.type==='external')cls.push('mext');
+  const d={id:n.id,rid:n.id,type:n.type,cov:covOf(n),label:(n.keyTerrain?'★ ':'')+nameOf(n),...extra};
+  const tg=tagOf(n.id);if(tg&&TAGS[tg])d.tag=tg;
   return {data:d,classes:cls.join(' ')};
 }
-function leafEl(s){
-  const c=s.counts||{},t=Math.max(1,(c.agent||0)+(c.forwarded||0)+(c.dark||0)+(c.conflict||0)),b=blind(s);
-  return {data:{id:s.id,rid:s.id,type:'subnet',label:`${s.cidr}\n${b?'NO SENSOR':(s.onWirePct??0)+'% on wire'} · ${fmt(c.ips)} IPs`,
-    sz:Math.round(46+Math.min(90,9*Math.sqrt(c.ips||0))),bcol:pctCol(s),
-    p1:100*(c.agent||0)/t,p2:100*(c.forwarded||0)/t,p3:100*(c.dark||0)/t,p4:100*(c.conflict||0)/t},classes:'subleaf'+(b?' blind':'')};
+const mix=c=>[['agent',c.agent],['fwd',c.forwarded],['dark',c.dark],['conflict',c.conflict],['added',c.manual]].filter(x=>x[1]>0).map(([k,v])=>`${fmt(v)} ${k}`).join(' · ');
+function leafEl(s,extra=''){
+  const c=s.counts||{},t=Math.max(1,(c.agent||0)+(c.forwarded||0)+(c.dark||0)+(c.conflict||0)),b=blind(s),cl=s.type==='cluster';
+  const l1=cl?`${s.label}\n${s.subnets.length} subnets · ${fmt(c.ips)} IPs${s.blindN?` · ${s.blindN} with no sensor`:''}`
+    :s.pseudo?`${s.label}\n${fmt(c.ips)} nodes`:`${s.cidr}\n${b?'NO SENSOR':(s.onWirePct??0)+'% on wire'} · ${fmt(c.ips)} IPs`;
+  const m=mix(c);
+  return {data:{id:s.id,rid:s.id,type:s.type,label:l1+(m?'\n'+m:''),sz:Math.round((cl?62:46)+Math.min(90,(cl?5:9)*Math.sqrt(c.ips||0))),bcol:pctCol(s),
+    p1:100*(c.agent||0)/t,p2:100*(c.forwarded||0)/t,p3:100*(c.dark||0)/t,p4:100*(c.conflict||0)/t},
+    classes:'subleaf'+(cl?' cluster':'')+(b&&!s.pseudo?' blind':'')+(s.manual?' manual':'')+(extra?' '+extra:'')};
 }
+const boxEl=s=>({data:{id:s.id,rid:s.id,type:'subnet',label:s.pseudo?s.label:`${s.cidr}  ·  ${blind(s)?'NO SENSOR':(s.onWirePct??0)+'% on wire'}`,bcol:pctCol(s)},classes:'subnet'+(blind(s)&&!s.pseudo?' blind':'')+(s.manual?' manual':'')});
+const FCOSE={name:'fcose',quality:'default',randomize:true,animate:false,nodeRepulsion:6500,idealEdgeLength:70,nestingFactor:.12,gravity:.3,tile:true,packComponents:true,nodeSeparation:60};
 function build(){
   const els=new Map(),E=[];
-  const add=e=>{if(!els.has(e.data.id))els.set(e.data.id,e)};
+  const add=e=>{if(e&&!els.has(e.data.id))els.set(e.data.id,e)};
   const edge=(s,t,type,i,extra={})=>E.push({data:{id:'e'+type+i+':'+s+'>'+t,source:s,target:t,type,...extra}});
-  let msg='',layout={name:'fcose',quality:'default',randomize:true,animate:false,nodeRepulsion:6500,idealEdgeLength:70,nestingFactor:.12,gravity:.3,tile:true,packComponents:true,nodeSeparation:60};
-  if(st.view==='subnets'){
-    let orphan=false;
-    for(const s of subs())add({data:{id:s.id,rid:s.id,type:'subnet',label:`${s.cidr}  ·  ${blind(s)?'NO SENSOR':(s.onWirePct??0)+'% on wire'}`,bcol:pctCol(s)},classes:'subnet'+(blind(s)?' blind':'')});
-    for(const n of D.nodes){if(n.type==='subnet')continue;const p=(inSub.get(n.id)||[])[0];if(!p)orphan=true;add(nodeEl(n,{parent:p||'grp:none'}))}
-    if(orphan)add({data:{id:'grp:none',type:'group',label:'Not in a known subnet',bcol:C.muted},classes:'subnet'});
+  let msg='',layout=null,info={};
+  if(st.view==='overview'){
+    // one tile per subnet (or per cluster of subnets); key terrain, sensors, collectors and external addresses stay as nodes
+    const inC=st.cluster&&N.get(st.cluster),scope=inC?inC.subnets.map(i=>N.get(i)):tiles();
+    const shown=[];
+    for(const s of scope){const c=!inC&&clusterOf.get(s.id);add(leafEl(c?N.get(c):s));shown.push(c||s.id)}
+    const tileOf=sid=>els.has(sid)?sid:(!inC&&clusterOf.get(sid)&&els.has(clusterOf.get(sid))?clusterOf.get(sid):null);
+    let keep=D.nodes.filter(n=>n.type!=='subnet'&&n.type!=='external'&&(isSens(n)||isColl(n)||n.keyTerrain));
+    if(inC){const set=new Set(inC.subnets);keep=keep.filter(n=>(inSub.get(n.id)||[]).some(s=>set.has(s))||(obsOf.get(n.id)||[]).some(s=>set.has(s)))}
+    keep.sort((a,b)=>rank(a)-rank(b));if(keep.length>KEEP_MAX){info.cut=keep.length-KEEP_MAX;keep=keep.slice(0,KEEP_MAX)}
+    keep.forEach(n=>add(nodeEl(n)));
+    if(!inC)exts().forEach(n=>add(nodeEl(n)));
+    const seen=new Set();
+    const link=(a,sid,type)=>{const t=tileOf(sid);if(!t)return;const k=a+'|'+t+'|'+type;if(seen.has(k))return;seen.add(k);edge(a,t,type,seen.size)};
+    keep.forEach(n=>(inSub.get(n.id)||[]).slice(0,1).forEach(s=>link(n.id,s,'in_subnet')));
+    info.tiles=new Set(shown).size;
+    // which tiles a sensor watches: drawn on a small overview, on request on a big one (tiles with no sensor are dashed red anyway)
+    if(st.showObs||info.tiles<=12)keep.forEach(n=>(obsOf.get(n.id)||[]).forEach(s=>link(n.id,s,'observes')));
+    if(st.showFwd){const agg=new Map();for(const [h,c] of fwdTo){if(!els.has(c))continue;if(els.has(h)){edge(h,c,'forwards_logs_via','d');continue}const s=tileOf((inSub.get(h)||[])[0]);if(!s)continue;const k=s+'|'+c;agg.set(k,(agg.get(k)||0)+1)}
+      let i=0;for(const [k,n] of agg){const [s,c]=k.split('|');edge(s,c,'forwards_logs_via','a'+i++,{label:n+' fwd'})}}
+    layout=info.tiles<=12&&els.size<=FORCE_OK?{...FCOSE,idealEdgeLength:130,nodeRepulsion:14000}:{name:'preset',positions:tilePos([...els.values()],E),fit:false};
+  }else if(st.view==='subnet'){
+    // one subnet's hosts on a grid, a page at a time; the sensors that watch it sit above the box
+    const s=N.get(st.subnet);
+    if(!s){msg='That subnet is not on this map.'}
+    else{
+      let ids=order(s.id);const total=ids.length;
+      if(st.hq){const q=L(st.hq);ids=ids.filter(id=>SIDX.get(id).includes(q))}
+      const pages=Math.max(1,Math.ceil(ids.length/PAGE));st.page=Math.max(0,Math.min(st.page,pages-1));
+      const page=ids.slice(st.page*PAGE,(st.page+1)*PAGE);
+      info={total,match:ids.length,pages,from:ids.length?st.page*PAGE+1:0,to:st.page*PAGE+page.length};
+      add(boxEl(s));
+      for(const id of page)add(nodeEl(N.get(id),{parent:s.id}));
+      (obsBy.get(s.id)||[]).forEach((o,i)=>{if(!els.has(o))add(nodeEl(N.get(o)));if(st.showObs||!page.includes(o))edge(o,s.id,'observes',i)});
+      page.forEach((id,i)=>{for(const ip of claims.get(id)||[])if(els.has(ip))edge(id,ip,'claimed_by',i);
+        if(st.showFwd&&fwdTo.has(id)){const c=fwdTo.get(id);add(nodeEl(N.get(c)));edge(id,c,'forwards_logs_via',i)}});
+      if(!page.length)msg=st.hq?`No host in ${esc(s.cidr)} matches “${esc(st.hq)}”.`:`${esc(s.cidr)} has no hosts on this map.`;
+      layout={name:'preset',positions:gridPos([...els.values()]),fit:false};
+    }
+  }else if(st.view==='chain'){
+    // the hosts one attack chain touches, each inside its subnet, wherever they are on the estate
+    const set=HUB.chainNodes.get(st.chain)||new Set();let ids=[...set].filter(id=>N.has(id)&&N.get(id).type!=='external');
+    if(ids.length>MAX_FORCE){info.cut=ids.length-MAX_FORCE;ids=ids.slice(0,MAX_FORCE)}
+    for(const id of ids){const p=subOf(id);if(p)add(boxEl(N.get(p)));add(nodeEl(N.get(id),p?{parent:p}:{}))}
+    if(!ids.length)msg=`Chain <b>${esc(st.chain)}</b> touches no host on this map.`;
+    layout={name:'preset',positions:gridPos([...els.values()]),fit:false};
+  }else if(st.view==='subnets'){
+    for(const s of tiles())add(boxEl(s));
+    for(const n of D.nodes){if(n.type==='subnet')continue;add(nodeEl(n,n.type==='external'?{}:{parent:subOf(n.id)||NOSUB}))}
     D.edges.forEach((e,i)=>{
       if(e.type==='in_subnet'){if((inSub.get(e.source)||[])[0]!==e.target)edge(e.source,e.target,'in_subnet',i);return}
       if(e.type==='observes'&&!st.showObs)return;
       if(e.type==='forwards_logs_via'&&!st.showFwd)return;
       edge(e.source,e.target,e.type,i)});
-  }else if(st.view==='overview'){
-    for(const s of subs())add(leafEl(s));
-    const keep=D.nodes.filter(n=>n.type!=='subnet'&&(isSens(n)||isColl(n)||n.keyTerrain));
-    keep.forEach(n=>add(nodeEl(n)));
-    keep.forEach((n,i)=>(inSub.get(n.id)||[]).forEach(s=>edge(n.id,s,'in_subnet',i)));
-    D.edges.forEach((e,i)=>{if(e.type==='observes'&&els.has(e.source))edge(e.source,e.target,'observes',i)});
-    if(st.showFwd){const agg=new Map();for(const [h,c] of fwdTo){if(els.has(h)){edge(h,c,'forwards_logs_via','d');continue}const s=(inSub.get(h)||[])[0];if(!s)continue;const k=s+'|'+c;agg.set(k,(agg.get(k)||0)+1)}
-      let i=0;for(const [k,n] of agg){const [s,c]=k.split('|');if(!els.has(c))add(nodeEl(N.get(c)));edge(s,c,'forwards_logs_via','a'+i++,{label:n+' fwd'})}}
-    layout={...layout,idealEdgeLength:130,nodeRepulsion:14000};
+    layout={name:'preset',positions:gridPos([...els.values()]),fit:false};
   }else if(st.view==='logflow'){
     const colls=D.nodes.filter(isColl);
     if(!colls.length)msg='No log collectors or forwards_logs_via edges in this export.';
     for(const c of colls){const k=(fwdFrom.get(c.id)||[]).length;const e=nodeEl(c);e.data.label=`${nameOf(c)} · ${k} host${k===1?'':'s'}`;add(e)}
-    D.edges.forEach((e,i)=>{if(e.type!=='forwards_logs_via')return;add(nodeEl(N.get(e.source)));if(!els.has(e.target))add(nodeEl(N.get(e.target)));edge(e.source,e.target,e.type,i)});
-    layout={...layout,idealEdgeLength:55,nodeRepulsion:4500};
+    if(fwdTo.size+colls.length<=MAX_FORCE){
+      D.edges.forEach((e,i)=>{if(e.type!=='forwards_logs_via')return;add(nodeEl(N.get(e.source)));if(!els.has(e.target))add(nodeEl(N.get(e.target)));edge(e.source,e.target,e.type,i)});
+      layout={...FCOSE,idealEdgeLength:55,nodeRepulsion:4500};
+    }else{   // too many forwarders to draw one by one: a tile per subnet, with how many of its hosts ship through each collector
+      const agg=new Map();for(const [h,c] of fwdTo){if(els.has(h))continue;const s=subOf(h);if(!s)continue;const t=clusterOf.get(s)||s,k=t+'|'+c;agg.set(k,(agg.get(k)||0)+1)}
+      let i=0;for(const [k,n] of agg){const [t,c]=k.split('|');add(leafEl(N.get(t)));edge(t,c,'forwards_logs_via','a'+i++,{label:n+' fwd'})}
+      const cs=new Set(colls.map(c=>c.id));
+      layout={name:'concentric',concentric:e=>cs.has(e.id())?2:1,levelWidth:()=>1,minNodeSpacing:40,animate:false};
+    }
   }else{
     const k=(D.keyTerrain||[]).find(x=>x.key===st.kt),n=k&&k.nodeId&&N.get(k.nodeId);
     if(!k)msg='This export lists no key terrain.';
@@ -17712,43 +17905,61 @@ function build(){
       layout={name:'concentric',concentric:e=>e.id()===n.id?3:e.data('type')==='subnet'?2:1,levelWidth:()=>1,minNodeSpacing:50,animate:false};
     }
   }
-  if(st.view==='subnets'&&st.grid)layout={name:'preset',positions:gridPos([...els.values()]),fit:false,animate:false};
   const ids=new Set(els.keys());
-  return {els:[...els.values(),...E.filter(e=>ids.has(e.data.source)&&ids.has(e.data.target))],msg,layout};
+  return {els:[...els.values(),...E.filter(e=>ids.has(e.data.source)&&ids.has(e.data.target))],msg,layout,info};
 }
 
-function ipKey(c){const m=String(c||'').match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)/);return m?m.slice(1).reduce((a,o)=>a*256+ +o,0):Infinity}
+/* precomputed layouts: no physics, the same picture every time */
 function gridPos(els){
-  const kids=new Map();for(const e of els)if(e.data.parent)push(kids,e.data.parent,e);
-  const rank=e=>{const n=N.get(e.data.rid);if(n.keyTerrain)return 0;if(isSens(n)||isColl(n))return 1;return {agent:2,forwarded:3,conflict:4,dark:5}[covOf(n)]??6};
-  const CW=84,CH=58,G=60,boxes=[];
-  for(const [pid,arr] of kids){arr.sort((a,b)=>rank(a)-rank(b)||String(a.data.label).localeCompare(String(b.data.label),undefined,{numeric:true}));
-    const cols=Math.max(3,Math.ceil(Math.sqrt(arr.length*1.8)));boxes.push({pid,arr,cols,w:Math.max(cols*CW,260),h:Math.ceil(arr.length/cols)*CH})}
-  boxes.sort((a,b)=>ipKey(N.get(a.pid)?.cidr)-ipKey(N.get(b.pid)?.cidr));
-  const area=boxes.reduce((t,b)=>t+(b.w+G)*(b.h+G+30),0),maxW=Math.max(...boxes.map(b=>b.w),Math.sqrt(area)*1.7);
-  let x=0,y=0,rh=0;const pos={};
+  // hosts on a grid inside each subnet box, boxes in address order; nodes outside any box in a column on the right
+  const kids=new Map(),loose=[];for(const e of els){if(e.data.source)continue;if(e.data.parent)push(kids,e.data.parent,e);else if(!els.some(x=>x.data.parent===e.data.id))loose.push(e)}
+  const CW=92,CH=62,G=64,boxes=[];
+  for(const [pid,arr] of kids){const cols=Math.max(3,Math.ceil(Math.sqrt(arr.length*1.8)));boxes.push({pid,arr,cols,w:Math.max(cols*CW,260),h:Math.ceil(arr.length/cols)*CH})}
+  boxes.sort((a,b)=>tileSort(N.get(a.pid)||{},N.get(b.pid)||{}));
+  const area=boxes.reduce((t,b)=>t+(b.w+G)*(b.h+G+30),0),maxW=Math.max(...boxes.map(b=>b.w),Math.sqrt(area)*1.7,0);
+  let x=0,y=0,rh=0,right=0;const pos={};
   for(const b of boxes){if(x>0&&x+b.w>maxW){x=0;y+=rh+G+30;rh=0}
     b.arr.forEach((e,i)=>pos[e.data.id]={x:x+(i%b.cols)*CW+CW/2,y:y+Math.floor(i/b.cols)*CH+CH/2});
-    x+=b.w+G;rh=Math.max(rh,b.h)}
+    x+=b.w+G;rh=Math.max(rh,b.h);right=Math.max(right,x)}
+  loose.forEach((e,i)=>pos[e.data.id]={x:right+70+Math.floor(i/8)*150,y:30+(i%8)*84});
   return pos;
 }
-/* ---------- styles ---------- */
+function tilePos(els,E){
+  // subnet / cluster tiles on a grid in address order; each kept node sits above the first tile it belongs to or watches
+  const T=els.filter(e=>(e.classes||'').includes('subleaf')).sort((a,b)=>tileSort(N.get(a.data.rid)||{},N.get(b.data.rid)||{}));
+  const ids=new Set(T.map(e=>e.data.id)),att=new Map(),free=[];
+  for(const e of els){if(ids.has(e.data.id))continue;const t=(E.find(x=>x.data.source===e.data.id&&ids.has(x.data.target))||{data:{}}).data.target;if(t)push(att,t,e);else free.push(e)}
+  const per=3,maxRows=4,rows=Math.min(maxRows,Math.ceil(Math.max(0,...[...att.values()].map(a=>a.length))/per)),CW=240,CH=210+rows*50,cols=Math.max(1,Math.ceil(Math.sqrt(T.length*1.5))),pos={};
+  T.forEach((e,i)=>{const cx=(i%cols)*CW,cy0=Math.floor(i/cols)*CH,a=att.get(e.data.id)||[];pos[e.data.id]={x:cx,y:cy0};
+    a.forEach((x,k)=>{const r=Math.floor(k/per);if(r>=maxRows){free.push(x);return}const inRow=Math.min(per,a.length-r*per);pos[x.data.id]={x:cx-(inRow-1)*36+(k%per)*72,y:cy0-112-r*50}})});
+  free.forEach((e,i)=>pos[e.data.id]={x:cols*CW+40+Math.floor(i/8)*150,y:(i%8)*84});
+  return pos;
+}
+
+/* ---------- styles: every colour comes from the palette (restyle() re-reads it when the theme changes) ---------- */
 function styles(c){const F='Inter, system-ui, sans-serif';return [
-  {selector:'node',style:{'background-color':'data(col)',label:st.labels?'data(label)':'','font-family':F,'font-size':9,color:c.ink,'text-valign':'bottom','text-margin-y':3,'text-outline-color':c.bg,'text-outline-width':2,width:16,height:16,'min-zoomed-font-size':6}},
-  {selector:'node[type="ip"]',style:{shape:'diamond',width:14,height:14}},
+  {selector:'node',style:{'background-color':'data(col)',label:st.labels?'data(label)':'','font-family':F,'font-size':10,color:c.ink,'text-valign':'bottom','text-margin-y':3,'text-outline-color':c.bg,'text-outline-width':2,width:16,height:16,'min-zoomed-font-size':8}},
+  {selector:'node[cov="forwarded"]',style:{shape:'round-rectangle'}},
+  {selector:'node[cov="dark"]',style:{shape:'diamond',width:15,height:15}},
+  {selector:'node[cov="conflict"]',style:{shape:'triangle',width:16,height:16}},
   {selector:'node.sensorish',style:{shape:'hexagon',width:26,height:26,'font-weight':600}},
   {selector:'node.collector',style:{shape:'barrel',width:28,height:22,'font-weight':600}},
   {selector:'node.resolved',style:{'border-width':2,'border-style':'dashed','border-color':c.ink}},
+  {selector:'node.manual',style:{'background-opacity':.35,'border-width':2.5,'border-style':'dashed','border-color':c.ink,width:20,height:20}},
+  {selector:'node.mext',style:{shape:'star',width:28,height:28,'background-color':c.ext,'background-opacity':.35,'border-width':2.5,'border-style':'dashed','border-color':c.ink,'font-weight':600}},
   {selector:'node.kt',style:{width:30,height:30,'border-width':5,'border-style':'double','border-color':c.ink,'font-size':11,'font-weight':700}},
-  {selector:':parent',style:{shape:'round-rectangle','background-color':c.panel,'background-opacity':.4,'border-width':2,'border-color':'data(bcol)',label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-size':14,'font-weight':700,padding:18,'text-outline-width':0,color:c.ink}},
+  {selector:':parent',style:{shape:'round-rectangle','background-color':c.panel,'background-opacity':.4,'border-width':2,'border-color':'data(bcol)',label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-size':14,'font-weight':700,padding:18,'min-width':190,'text-outline-width':0,color:c.ink,'min-zoomed-font-size':7}},
   {selector:':parent.blind',style:{'border-style':'dashed','border-width':3,color:c.red}},
+  {selector:':parent.manual',style:{'border-style':'dotted'}},
   {selector:':parent.telhit',style:{'background-color':c.sensor,'background-opacity':.16}},
-  {selector:'node.subleaf',style:{shape:'round-rectangle',width:'data(sz)',height:'data(sz)','background-color':c.card,'border-width':3,'border-color':'data(bcol)',label:'data(label)','text-wrap':'wrap','font-size':10.5,'font-weight':600,'pie-size':'80%',
+  {selector:'node.subleaf',style:{shape:'round-rectangle',width:'data(sz)',height:'data(sz)','background-color':c.card,'border-width':3,'border-color':'data(bcol)',label:'data(label)','text-wrap':'wrap','font-size':11,'font-weight':600,'pie-size':'80%','min-zoomed-font-size':7,
     'pie-1-background-color':c.agent,'pie-1-background-size':'mapData(p1,0,100,0,100)','pie-2-background-color':c.fwd,'pie-2-background-size':'mapData(p2,0,100,0,100)',
     'pie-3-background-color':c.dark,'pie-3-background-size':'mapData(p3,0,100,0,100)','pie-4-background-color':c.conf,'pie-4-background-size':'mapData(p4,0,100,0,100)'}},
+  {selector:'node.subleaf.cluster',style:{shape:'cut-rectangle','border-width':5,'border-style':'double','font-size':12,'font-weight':700}},
   {selector:'node.subleaf.blind',style:{'border-style':'dashed',color:c.red}},
   {selector:'node.subleaf.nopie',style:{'pie-size':'0%','background-color':'data(col)'}},
-  {selector:'node[tag]',style:{'outline-width':4,'outline-color':'data(tagc)','outline-offset':3,'outline-opacity':1}},
+  {selector:'node.subleaf.peer',style:{opacity:.8,'border-style':'dotted'}},
+  ...Object.entries(TAGS).map(([k,[,col,ls]])=>({selector:`node[tag="${k}"]`,style:{'outline-width':k==='patient-zero'?6:4,'outline-color':c[col],'outline-style':ls,'outline-offset':3,'outline-opacity':1}})),
   {selector:'edge',style:{width:1.2,'line-color':c.muted,'curve-style':'bezier',opacity:.55}},
   {selector:'edge[type="in_subnet"]',style:{'line-style':'dotted'}},
   {selector:'edge[type="forwards_logs_via"]',style:{'line-style':'dashed','line-color':c.fwd,'target-arrow-shape':'triangle','target-arrow-color':c.fwd,'arrow-scale':.8,opacity:.8}},
@@ -17756,10 +17967,11 @@ function styles(c){const F='Inter, system-ui, sans-serif';return [
   {selector:'edge[type="claimed_by"]',style:{'line-color':c.conf,'line-style':'dotted',width:2.5,opacity:.95}},
   {selector:'edge[type="seen_by"]',style:{'line-color':c.sensor,'line-style':'dashed','target-arrow-shape':'triangle','target-arrow-color':c.sensor}},
   {selector:'edge[type="reported_by"]',style:{'line-style':'dashed','target-arrow-shape':'triangle','target-arrow-color':c.muted}},
-  {selector:'edge[label]',style:{label:'data(label)','font-size':9,'font-family':F,color:c.ink,'text-background-color':c.bg,'text-background-opacity':1,'text-background-padding':2}},
+  {selector:'edge[label]',style:{label:'data(label)','font-size':10,'font-family':F,color:c.ink,'text-background-color':c.bg,'text-background-opacity':1,'text-background-padding':2}},
   {selector:'edge.nb',style:{opacity:1,width:3}},
   {selector:'node.obshl',style:{'border-color':c.sensor,'border-width':5,'border-style':'solid'}},
-  {selector:'node:selected',style:{'underlay-color':c.sensor,'underlay-padding':8,'underlay-opacity':.45}},
+  {selector:'node:selected',style:{'underlay-color':c.link,'underlay-padding':8,'underlay-opacity':.45,'underlay-shape':'ellipse'}},
+  {selector:':parent:selected',style:{'underlay-opacity':0,'border-width':4,'border-color':c.link}},
   {selector:'.dim',style:{opacity:.1}},
   ...hubStyles(c),
 ]}
@@ -17767,7 +17979,8 @@ function styles(c){const F='Inter, system-ui, sans-serif';return [
 /* ---------- lenses ---------- */
 function lensCol(n){
   if(!n)return C.muted;
-  if(st.lens==='coverage')return n.type==='subnet'?C.card:({agent:C.agent,forwarded:C.fwd,dark:C.dark,conflict:C.conf,sensor:C.sensor}[covOf(n)]||C.muted);
+  if(n.type==='external')return C.ext;
+  if(st.lens==='coverage')return n.type==='subnet'||n.type==='cluster'?C.card:covCol(covOf(n));
   if(st.lens==='tel')return [...(n.telemetry||[]),...(n.onWire||[])].includes(st.tel)?C.sensor:C.faint;
   if(st.lens==='kt'){if(!n.keyTerrain)return C.faint;const p=n.visibility?.attackVisiblePct;return p==null?C.conf:p<34?C.dark:p<67?C.fwd:C.agent}
   const to=Date.parse(D.source?.to),ls=Date.parse(n.lastSeen);if(!ls)return C.faint;
@@ -17775,19 +17988,34 @@ function lensCol(n){
 }
 function applyLens(){if(!cy)return;cy.batch(()=>cy.nodes().forEach(e=>{const n=N.get(e.data('rid'));
   if(e.isParent()){e.toggleClass('telhit',st.lens==='tel'&&(n?.telemetry||[]).includes(st.tel));return}
+  if(e.hasClass('ext'))return;
   e.data('col',lensCol(n));if(e.hasClass('subleaf'))e.toggleClass('nopie',st.lens!=='coverage')}));legend()}
 function legend(){
-  const sw=(c,t)=>`<div><span class="sw" style="background:${c}"></span>${esc(t)}</div>`;let h='';
-  if(st.lens==='coverage')h=sw(C.agent,'Agent (ships own logs)')+sw(C.fwd,'Forwarded (WEF/syslog only)')+sw(C.dark,'Dark (no telemetry from it)')+sw(C.conf,'Conflict (claimed by 2+ hosts)')+sw(C.sensor,'Sensor')+(st.view==='overview'||st.view==='keyterrain'?'<div class="hint">Subnet tiles: pie shows the coverage mix of their IPs.</div>':'');
+  const sw=(c,t,k='agent')=>`<div>${shape(k,c)}${esc(t)}</div>`;let h='';
+  const has=k=>!D||D.nodes.some(n=>covOf(n)===k);
+  if(st.lens==='coverage')h=sw(C.agent,'Agent: ships its own logs','agent')+(has('forwarded')?sw(C.fwd,'Forwarded: WEF or syslog only','forwarded'):'')+sw(C.dark,'Dark: no telemetry from it','dark')
+    +(has('conflict')?sw(C.conf,'Conflict: claimed by 2+ hosts','conflict'):'')+sw(C.sensor,'Sensor or sensor host','sensor')+(D&&D.nodes.some(isColl)?sw(C.muted,'Log collector','collector'):'')
+    +(has('manual')?sw(C.manual,'Added by hand: not in the logs','manual'):'')+(has('external')?sw(C.ext,'External IP or domain','external'):'');
   else if(st.lens==='tel')h=sw(C.sensor,'Has '+catName(st.tel))+sw(C.faint,'Does not');
   else if(st.lens==='kt')h=sw(C.agent,'ATT&CK visible ≥ 67%')+sw(C.fwd,'34–66%')+sw(C.dark,'Below 34%')+sw(C.conf,'Key terrain, no score')+sw(C.faint,'Not key terrain');
   else h=sw(C.agent,'Seen in last 24 h of window')+sw(C.fwd,'1–3 days before end')+sw(C.dark,'Quiet 3+ days')+sw(C.faint,'No timestamp');
+  // marks that carry meaning beyond the fill, listed only when the map has them
+  const ring=(st0,t)=>`<div><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="${C[TAGS[st0][1]]}" stroke-width="2.5"${TAGS[st0][2]==='dashed'?' stroke-dasharray="3 2"':TAGS[st0][2]==='dotted'?' stroke-dasharray="1 2"':''}/>${TAGS[st0][2]==='double'?`<circle cx="8" cy="8" r="2.5" fill="none" stroke="${C[TAGS[st0][1]]}" stroke-width="1.5"/>`:''}</svg>${esc(t)}</div>`;
+  if(D){
+    if(D.nodes.some(n=>n.keyTerrain))h+=`<div><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="${C.ink}" stroke-width="1.5"/><circle cx="8" cy="8" r="4" fill="${C.muted}" stroke="${C.ink}" stroke-width="1.5"/></svg>★ Key terrain</div>`;
+    if(subs().some(blind))h+=`<div><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="${C.red}" stroke-width="2" stroke-dasharray="3 2"/></svg>Subnet with no sensor</div>`;
+    if(D.nodes.some(n=>n.ipSource==='resolved'))h+=`<div><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="${C.ink}" stroke-width="2" stroke-dasharray="3 2"/></svg>IPs resolved from DNS/logons</div>`;
+    const used=new Set(D.nodes.map(n=>tagOf(n.id)).filter(Boolean));
+    for(const k of Object.keys(TAGS))if(used.has(k))h+=ring(k,(HUB.on?'IR status: ':'Tag: ')+TAGS[k][0]);
+    if(family()==='overview'&&st.view==='overview')h+='<div class="hint" style="display:block">Tiles: the pie is the coverage mix of the subnet’s IPs; the counts are under it.</div>';
+  }
   $('#legend').innerHTML=h;
 }
 
-/* ---------- filter ---------- */
+/* ---------- search and filter: one box. Free text and key:value tokens both search the whole estate, list what
+   matches (pick one to jump to it) and dim everything else on the level that is drawn. ---------- */
 function parseQ(q){return (q.match(/[\w.-]+:"[^"]*"|"[^"]*"|\S+/g)||[]).map(t=>{const m=t.match(/^([\w-]+):(.+)$/);return m?{k:L(m[1]),v:L(m[2].replace(/"/g,''))}:{k:'',v:L(t.replace(/"/g,''))}})}
-const KEYS=['coverage','cov','type','os','subnet','role','tel','kt','tag','blind','ir','chain'];
+const KEYS=['coverage','cov','type','os','subnet','role','tel','kt','tag','blind','ir','chain','manual'];
 function tokMatch(n,{k,v}){
   const yes=!['no','false','0','n'].includes(v);
   switch(KEYS.includes(k)?k:''){
@@ -17801,43 +18029,122 @@ function tokMatch(n,{k,v}){
     case 'tag':case 'ir':return L(tagOf(n.id))===v;
     case 'chain':{for(const [c,set] of HUB.chainNodes)if(L(c).includes(v)&&set.has(n.id))return true;return false}
     case 'blind':return n.type==='subnet'&&blind(n)===yes;
-    default:{const t=k?k+':'+v:v;return L([n.label,n.ip,n.cidr,...(n.names||[]),...(n.ips||[]),n.os,n.vendor,n.keyTerrain?.label].join(' ')).includes(t)}
+    case 'manual':return !!n.manual===yes;
+    default:return (SIDX.get(n.id)||'').includes(k?k+':'+v:v);
   }
 }
+const F={hits:null,list:[],hi:0,open:false};
+const TYPE_ORD={host:0,ip:1,external:2,subnet:3,sensor:4};
+function search(q){
+  const toks=parseQ(q);if(!toks.length||!D)return null;
+  const free=toks.filter(t=>!KEYS.includes(t.k)).map(t=>t.k?t.k+':'+t.v:t.v).join(' ');
+  const score=n=>{const l=L(nameOf(n));if(!free)return 2;return l===free||ipsOf(n).includes(free)||L(n.cidr)===free?0:l.startsWith(free)||ipsOf(n).some(i=>i.startsWith(free))?1:2};
+  return D.nodes.filter(n=>toks.every(t=>tokMatch(n,t))).map(n=>[score(n),n]).sort((a,b)=>a[0]-b[0]||(TYPE_ORD[a[1].type]??9)-(TYPE_ORD[b[1].type]??9)||nameOf(a[1]).localeCompare(nameOf(b[1]),undefined,{numeric:true})).map(x=>x[1]);
+}
 function applyFilter(){
-  if(!cy)return;const toks=parseQ(st.q);
-  cy.elements().removeClass('dim');if(!toks.length){$('#qn').textContent='';return}
+  const res=search(st.q);F.list=res||[];F.hits=res?new Set(res.map(n=>n.id)):null;
+  if(!cy){$('#qn').textContent='';return}
+  cy.elements().removeClass('dim');
+  if(!F.hits){$('#qn').textContent='';return}
+  // a tile is lit when it, or anything inside it, matches
+  const lit=new Set(F.hits);for(const id of F.hits){const s=subOf(id);if(s){lit.add(s);const c=clusterOf.get(s);if(c)lit.add(c)}const c=clusterOf.get(id);if(c)lit.add(c)}
   let hit=0;
   cy.batch(()=>{cy.elements().addClass('dim');
-    cy.nodes().forEach(e=>{const n=N.get(e.data('rid'));if(n&&toks.every(t=>tokMatch(n,t))){hit++;e.removeClass('dim');e.ancestors().removeClass('dim')}});
+    cy.nodes().forEach(e=>{if(lit.has(e.data('rid'))){if(F.hits.has(e.data('rid')))hit++;e.removeClass('dim');e.ancestors().removeClass('dim')}});
     cy.edges().forEach(e=>{if(!e.source().hasClass('dim')&&!e.target().hasClass('dim'))e.removeClass('dim')})});
-  const all=D.nodes.filter(n=>toks.every(t=>tokMatch(n,t))).length;
-  $('#qn').textContent=`${hit} shown${all>hit?`, ${all} in export (switch view to see the rest)`:''}.`;
+  const all=F.hits.size;
+  $('#qn').textContent=all?`${fmt(all)} match${all===1?'':'es'} · ${fmt(hit)} shown here`:'No match';
+}
+const QHELP=['cov:dark','cov:agent','kt:yes','ir:compromised','chain:','tag:suspicious','subnet:10.30','os:windows','role:collector','tel:','blind:yes','manual:yes'];
+function paintResults(){
+  const box=$('#qres'),inp=$('#q');
+  if(!F.open||!D){box.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');return}
+  let h='';
+  if(!st.q)h=`<div class="qhelp">Type a host name, IP or subnet. Filters: ${QHELP.filter(k=>HUB.on||!/^(ir|chain):/.test(k)).map(k=>`<button data-qh="${k}"><code>${k}</code></button>`).join('')}</div>`;
+  else if(!F.list.length)h='<div class="more1">Nothing on this map matches.</div>';
+  else{const cap=12;F.hi=Math.max(0,Math.min(F.hi,Math.min(cap,F.list.length)-1));
+    h=F.list.slice(0,cap).map((n,i)=>{const s=subOf(n.id),ips=ipsOf(n);
+      const m=n.type==='subnet'?`${fmt((members.get(n.id)||[]).length)} nodes`:[ips.slice(0,2).join(', ')+(ips.length>2?' …':''),s&&s!==NOSUB?N.get(s).cidr:''].filter(Boolean).join(' · ');
+      return `<div role="option" id="qo${i}" data-pick="${esc(n.id)}" aria-selected="${i===F.hi}"><span class="k">${esc(n.manual&&n.type!=='external'?'added':n.type)}</span><b>${esc(nameOf(n))}</b>${covOf(n)?` <span class="mut">${esc(covOf(n))}</span>`:''}<span class="m">${esc(m)}</span></div>`}).join('')
+      +(F.list.length>cap?`<div class="more1">${fmt(F.list.length-cap)} more: keep typing to narrow it down. Everything that matches stays lit on the map.</div>`:'');
+    inp.setAttribute('aria-activedescendant','qo'+F.hi)}
+  box.innerHTML=h;box.hidden=false;inp.setAttribute('aria-expanded','true');
+}
+function setQ(q,open){$('#q').value=q;st.q=q.trim();F.hi=0;F.open=!!open;applyFilter();paintResults()}
+
+/* ---------- navigation: overview › cluster › subnet, and straight to any node from search ---------- */
+function goView(v){st.view=v;if(v==='overview'){st.cluster=null;st.subnet=null}render()}
+function openCluster(id){st.view='overview';st.cluster=id;st.subnet=null;render();select(id)}
+function openSubnet(sid,focus){
+  if(!members.has(sid)){toast('That subnet is not on this map.');return}
+  st.view='subnet';st.subnet=sid;st.hq='';$('#hq').value='';st.cluster=clusterOf.get(sid)||null;
+  st.page=focus?Math.max(0,Math.floor(order(sid).indexOf(focus)/PAGE)):0;pendingFocus=focus||null;
+  render();if(!focus)select(sid);
+}
+function openChain(name){st.view='chain';st.chain=name;st.cluster=null;st.subnet=null;render()}
+/* show a node wherever it lives: this is what a search pick, a link in a panel and ?node= all call */
+function jumpTo(id){
+  const n=N.get(id);if(!n){select(id);return}
+  if(n.type==='cluster')return openCluster(id);
+  if(n.type==='subnet')return openSubnet(id);
+  if(cy&&cy.getElementById(id).length&&cy.getElementById(id).visible())return focusNode(id);
+  const s=subOf(id);if(s)return openSubnet(s,id);
+  st.view='overview';st.cluster=null;pendingFocus=id;render();          // a sensor or external address: drawn on the overview
+}
+function crumbs(){
+  const c=$('#crumbs');if(!D){c.hidden=true;return}
+  const P=[];const fam=family();
+  if(fam!=='overview')P.push([{subnets:'All hosts',logflow:'Log flow',keyterrain:'Key terrain'}[fam],null]);
+  else{P.push(['Overview',()=>goView('overview')]);
+    if(st.cluster&&N.has(st.cluster))P.push([N.get(st.cluster).label,()=>openCluster(st.cluster)]);
+    if(st.view==='subnet'&&N.has(st.subnet))P.push([N.get(st.subnet).cidr,null]);
+    if(st.view==='chain')P.push(['Chain: '+st.chain,null])}
+  P[P.length-1][1]=null;
+  $('#crumbL').innerHTML=P.map(([t,fn],i)=>`<li><button data-crumb="${i}"${fn?'':' aria-current="location"'}>${esc(t)}</button></li>`).join('');
+  $$('#crumbL button').forEach((b,i)=>{if(P[i][1])b.onclick=P[i][1]});
+  const pg=$('#pager'),paged=st.view==='subnet'&&(VI.total>PAGE||!!st.hq);pg.hidden=!paged;
+  if(paged){$('#pgN').textContent=VI.match?`${fmt(VI.from)}–${fmt(VI.to)} of ${fmt(VI.match)}${st.hq?` matching (${fmt(VI.total)} in subnet)`:' hosts'}`:'0 hosts';
+    $('#pgP').disabled=st.page<=0;$('#pgX').disabled=st.page>=VI.pages-1}
+  c.hidden=false;
 }
 
-/* ---------- render ---------- */
+/* ---------- render: build this level's elements, place them (cached or precomputed where possible), draw ---------- */
+const viewKey=()=>[st.view,st.cluster,st.subnet,st.page,st.hq,st.chain,st.kt,st.showFwd,st.showObs].join('|');
 function render(){
-  if(!D)return;syncControls();cyReady=false;
-  const {els,msg,layout}=build();
+  if(!D)return;const t0=performance.now();syncControls();cyReady=false;
+  let {els,msg,layout,info}=build();VI=info||{};
+  if(VI.cut)msg='';
   for(const e of els)if(!e.data.source)e.data.col=lensCol(N.get(e.data.rid));
   if(cy){cy.destroy();cy=null}
   $('#msg').hidden=!msg;$('#msgT').innerHTML=msg;
-  cy=cytoscape({container:$('#cy'),elements:els,style:styles(C),minZoom:.03,maxZoom:5,boxSelectionEnabled:false});
-  applyLens();applyFilter();bindCy();
-  if(!els.length)return;
+  const key=viewKey(),nodes=els.filter(e=>!e.data.source).length,cached=LAYC.get(key);
+  if(layout&&layout.name==='fcose'&&nodes>MAX_FORCE)layout={name:'grid',animate:false};       // belt and braces: never physics at this size
+  const force=layout&&layout.name==='fcose'&&!cached;
+  if(cached)layout={name:'preset',positions:cached,fit:false};
+  const big=els.length>200;
+  cy=cytoscape({container:$('#cy'),elements:els,style:styles(C),minZoom:.03,maxZoom:5,boxSelectionEnabled:false,hideEdgesOnViewport:big,textureOnViewport:big,layout:{name:'null'}});
+  if(layout&&!force)try{cy.layout(layout).run()}catch(e){console.warn('layout failed',e);cy.layout({name:'grid',animate:false}).run()}
+  PERF.els=els.length;PERF.layout=cached?'cached':layout?layout.name:'none';PERF.built=performance.now()-t0;
+  applyLens();applyFilter();bindCy();crumbs();
+  const done=()=>{$('#busy').hidden=true;afterLayout();fit();PERF.render=performance.now()-t0;
+    if(pendingFocus){const f=pendingFocus;pendingFocus=null;focusNode(f)}};
+  if(!els.length){cyReady=true;PERF.render=performance.now()-t0;return}
+  if(!force){done();return}
   $('#busy').hidden=false;
   setTimeout(()=>{if(!cy)return;let l;
-    const le=st.view==='subnets'?cy.elements().not(cy.edges().filter(e=>e.target().isParent()||e.source().isParent())):cy.elements();
-    try{l=le.layout(layout)}catch(e){console.warn('layout fallback',e);l=le.layout({name:'cose',animate:false})}
-    l.one('layoutstop',()=>{$('#busy').hidden=true;afterLayout();fit();if(pendingFocus){const f=pendingFocus;pendingFocus=null;focusNode(f)}});
-    try{l.run()}catch(e){console.warn('layout failed',e);$('#busy').hidden=true;cy.layout({name:'grid'}).run();afterLayout();fit()}},30);
+    try{l=cy.elements().layout(layout)}catch(e){console.warn('layout fallback',e);l=cy.elements().layout({name:'cose',animate:false})}
+    l.one('layoutstop',()=>{const pos={};cy.nodes().forEach(e=>{if(!e.isParent())pos[e.id()]={...e.position()}});LAYC.set(key,pos);done()});
+    try{l.run()}catch(e){console.warn('layout failed',e);cy.layout({name:'grid'}).run();done()}},20);
 }
 function fit(){if(!cy)return;cy.fit(undefined,30);if(cy.zoom()>1.4)cy.zoom({level:1.4,renderedPosition:{x:cy.width()/2,y:cy.height()/2}})}
 function bindCy(){
   const tip=$('#tip');
-  cy.on('tap','node',e=>{if(CH.draw){drawTap(e.target);return}select(e.target.data('rid'))});
+  cy.on('tap','node',e=>{const rid=e.target.data('rid'),n=N.get(rid);
+    if(n&&n.type==='cluster'){openCluster(rid);return}
+    if(n&&n.type==='subnet'&&e.target.hasClass('subleaf')){openSubnet(rid);return}      // a tile opens its subnet, also while drawing a chain
+    if(CH.draw){drawTap(e.target);return}
+    select(rid)});
   cy.on('tap',e=>{if(e.target===cy){cy.elements().removeClass('nb obshl')}});
-  cy.on('dbltap','node',e=>{const n=N.get(e.target.data('rid'));if(n?.type==='subnet'&&st.view!=='subnets'){st.view='subnets';pendingFocus=n.id;render()}});
   cy.on('mouseover','node',e=>{const n=N.get(e.target.data('rid'));if(!n)return;tip.innerHTML=tipHTML(n);tip.hidden=false;placeTip(e)});
   cy.on('mousemove','node',placeTip);
   cy.on('mouseout','node',()=>tip.hidden=true);
@@ -17846,50 +18153,61 @@ function bindCy(){
 }
 function placeTip(e){const t=$('#tip'),r=$('#cy').getBoundingClientRect(),p=e.renderedPosition||e.position;const x=r.left+p.x+14,y=r.top+p.y+14;t.style.left=Math.min(x,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.min(y,innerHeight-t.offsetHeight-8)+'px'}
 function tipHTML(n){
-  if(n.type==='subnet'){const c=n.counts||{};return `<b>${esc(n.cidr)}</b><br>${fmt(c.ips)} IPs · ${blind(n)?'no sensor':esc(n.onWirePct)+'% on wire'}<br>agent ${fmt(c.agent)} · fwd ${fmt(c.forwarded)} · dark ${fmt(c.dark)} · conflict ${fmt(c.conflict)}`}
+  if(n.type==='cluster'){const c=n.counts;return `<b>${esc(n.label)}</b><br>${n.subnets.length} subnets · ${fmt(c.ips)} IPs${n.blindN?` · ${n.blindN} with no sensor`:''}<br>${esc(mix(c))}<br>Click to open`}
+  if(n.type==='subnet'){const c=n.counts||{};return `<b>${esc(n.cidr)}</b><br>${fmt(c.ips)} IPs${n.pseudo?'':` · ${blind(n)?'no sensor':esc(n.onWirePct)+'% on wire'}`}<br>${esc(mix(c))||'no hosts counted'}<br>Click to open`}
+  if(n.type==='external')return `<b>${esc(n.value)}</b> · external ${esc(n.kind==='Domain-Name'?'domain':'IP')}<br>added by ${esc(n.addedBy||'an analyst')}${n.note?'<br>'+esc(n.note):''}`;
   let h=`<b>${esc(nameOf(n))}</b> · ${esc(covOf(n)||n.type)}`;
+  if(n.manual)h+=`<br>added by ${esc(n.addedBy||'an analyst')}: not in the logs`;
   if(n.keyTerrain)h+=`<br>★ ${esc(n.keyTerrain.label)}`;
   const v=n.visibility;if(v)h+=`<br>ATT&amp;CK visible ${esc(v.attackVisiblePct)}% · HV TTPs ${esc(v.highValueTtps?.visible)}/${esc(v.highValueTtps?.total)} (+${esc(v.highValueTtps?.partial)} partial)`;
-  const ips=n.ips||(n.ip?[n.ip]:[]);if(ips.length)h+=`<br>${esc(ips.slice(0,3).join(', '))}${ips.length>3?' …':''}`;
+  const ips=ipsOf(n);if(ips.length)h+=`<br>${esc(ips.slice(0,3).join(', '))}${ips.length>3?' …':''}`;
   const tg=tagOf(n.id);if(tg)h+=`<br>${HUB.on?'IR status':'Tag'}: ${esc(TAGS[tg]?.[0]||tg)}`;
   return h;
 }
 function select(rid){
-  const n=N.get(rid),hostish=n&&(n.type==='host'||n.type==='ip');
-  $('#det').innerHTML=String(rid).startsWith('ext:')?extHTML(rid):detailHTML(n);
-  if(HUB.on){HUB.sel=rid;paintIntel(rid);if(hostish)ensureIntel(rid)}
-  showTab(HUB.on&&prefTab==='intel'&&hostish?'intel':'det');$('aside.r').scrollTop=0;
+  const n=N.get(rid);
+  $('#det').innerHTML=!n&&String(rid).startsWith('ext:')?extHTML(rid):detailHTML(n);
+  const intelish=hostish(n)||(n&&n.type==='external');
+  if(HUB.on){HUB.sel=rid;paintIntel(rid);if(intelish)ensureIntel(rid)}
+  showTab(HUB.on&&prefTab==='intel'&&intelish?'intel':'det');$('aside.r').scrollTop=0;
   if(!cy)return;cy.elements().removeClass('nb obshl');cy.$(':selected').unselect();
   const e=cy.getElementById(rid);if(e.length){e.select();e.connectedEdges().addClass('nb')}
   for(const s of obsOf.get(rid)||[])cy.getElementById(s).addClass('obshl');
 }
 function focusNode(rid){
   if(!cy)return;const e=cy.getElementById(rid);
-  if(!e.length){if(st.view!=='subnets'&&N.has(rid)){st.view='subnets';pendingFocus=rid;render();return}select(rid);return}
-  select(rid);cy.animate({center:{eles:e},zoom:Math.max(cy.zoom(),e.isParent()?.9:1.6)},{duration:350});
+  if(!e.length||!e.visible()){if(N.has(rid)&&(subOf(rid)||N.get(rid).type==='subnet'||N.get(rid).type==='cluster'))return jumpTo(rid);select(rid);return}
+  select(rid);cy.animate({center:{eles:e},zoom:Math.max(cy.zoom(),e.isParent()?.9:1.2)},{duration:200});
 }
 
 /* ---------- details ---------- */
 const chips=ks=>(ks||[]).length?ks.map(k=>`<span class="chip" title="${esc(k)}">${esc(catName(k))}</span>`).join(''):'<span class="mut">none</span>';
 const link=id=>`<button class="lnk" data-goto="${esc(id)}">${esc(nameOf(N.get(id))||id)}</button>`;
 const links=ids=>(ids||[]).length?ids.map(link).join(''):'<span class="mut">none</span>';
-const covB=n=>{const c=covOf(n);const col={agent:'var(--agent)',forwarded:'var(--fwd)',dark:'var(--dark)',conflict:'var(--conf)',sensor:'var(--sensor)'}[c]||'var(--muted)';return c?`<span class="cov" style="--c:${col}">${esc(c)}</span>`:''};
+const COVW={manual:'added by hand: no telemetry of its own'};
+const covB=n=>{const c=covOf(n);return c?`<span class="cov">${shape(c,covCol(c))}${esc(COVW[c]||c)}</span>`:''};
 const rows=a=>'<dl>'+a.filter(r=>r&&r[1]!==''&&r[1]!=null).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')+'</dl>';
 const seen=n=>[['First seen',esc(dt(n.firstSeen))],['Last seen',esc(dt(n.lastSeen))],['Documents',esc(fmt(n.docs))]];
 function bar(lbl,o){if(!o)return '';const t=Math.max(1,o.total||0);return `<div>${esc(lbl)}: <b>${esc(o.visible)}</b> visible, ${esc(o.partial)} partial of ${esc(o.total)}<div class="bar2"><i style="width:${100*(o.visible||0)/t}%;background:var(--agent)"></i><i style="width:${100*(o.partial||0)/t}%;background:var(--fwd)"></i></div></div>`}
 function detailHTML(n){
   if(!n)return '<p class="mut">Not found in this export.</p>';
-  let h=`<h2>${esc(nameOf(n))}</h2><div class="sub">${esc(n.type)}${n.keyTerrain?` · ★ key terrain: ${esc(n.keyTerrain.label)}`:''} · <code>${esc(n.id)}</code></div>`;
+  if(n.type==='cluster'){const c=n.counts;
+    return `<h2>${esc(n.label)}</h2><div class="sub">cluster of ${n.subnets.length} subnets</div>`+rows([['Coverage',`${esc(fmt(c.ips))} IPs: ${esc(mix(c))||'none counted'}`],['On the wire',`${esc(n.onWirePct)}% (${esc(fmt(c.onWire))} IPs)`],
+      ['No sensor',n.blindN?`<span class="redtxt">${n.blindN} of ${n.subnets.length} subnets</span>`:''],['Subnets',links(n.subnets.slice(0,60))+(n.subnets.length>60?`<span class="mut">+${n.subnets.length-60} more</span>`:'')]])}
+  if(n.type==='external')return `<h2>${esc(n.value)}</h2><div class="sub">external ${n.kind==='Domain-Name'?'domain':'IP address'} · attacker infrastructure · <code>${esc(n.id)}</code></div>`+rows([['Coverage',covB(n)],['In OpenCTI',esc(n.kind)+' observable'],
+      ['In steps',HUB.on?(HUB.steps.filter(s=>s.source.nodeId===n.id||s.target.nodeId===n.id).map(s=>`<button class="lnk" data-h="showstep" data-sid="${esc(s.id)}">${esc(s.chain)} #${esc(s.n)}</button>`).join('')||'<span class="mut">none yet</span>'):'']])+manualBlock(n);
+  let h=`<h2>${esc(nameOf(n))}</h2><div class="sub">${esc(n.manual&&n.type!=='subnet'?n.type+' · added by hand':n.type)}${n.keyTerrain?` · ★ key terrain: ${esc(n.keyTerrain.label)}`:''} · <code>${esc(n.id)}</code></div>`;
   const v=n.visibility;
   if(v)h+=`<div class="vis"><div class="big">${esc(v.attackVisiblePct)}%</div><div class="mut" style="font-size:12px">ATT&amp;CK techniques visible for ${esc((v.platforms||[]).join(', ')||'this asset')}, scored on its own telemetry plus network sources that see it</div><div class="bars">${bar('Case TTPs',v.caseTtps)}${bar('High-value TTPs',v.highValueTtps)}</div></div>`;
   else if(n.keyTerrain)h+=`<div class="vis mut">Key terrain with no visibility score in this export.</div>`;
   if(n.type==='subnet'){const c=n.counts||{},ob=obsBy.get(n.id)||[];
-    const mem=D.edges.filter(e=>e.type==='in_subnet'&&e.target===n.id).length;
+    const mem=(members.get(n.id)||[]).length;
+    if(n.pseudo)return h+rows([['Members',esc(fmt(mem))+' nodes that are in no subnet of this map']])+(st.view==='subnet'&&st.subnet===n.id?'':`<div class="gact"><button data-open="${esc(n.id)}">Open</button></div>`);
     h+=rows([['Coverage',`${esc(fmt(c.ips))} IPs: <b>${esc(fmt(c.agent))}</b> agent, <b>${esc(fmt(c.forwarded))}</b> forwarded, <b>${esc(fmt(c.dark))}</b> dark, <b>${esc(fmt(c.conflict))}</b> conflict`],
       ['On the wire',`${esc(n.onWirePct??0)}% (${esc(fmt(c.onWire))} IPs)`],
       ['Sensors',ob.length?links(ob):'<span class="redtxt">No sensor in the path</span>'],
-      ['Network data',chips(n.telemetry)],['Members',esc(fmt(mem))+' nodes']]);
-    h+=`<div class="gact"><button data-q="subnet:${esc(n.cidr)}">Filter to this subnet</button>${st.view!=='subnets'?`<button data-open="${esc(n.id)}">Open in Subnets view</button>`:''}</div>`;
+      ['Network data',chips(n.telemetry)],['Members',esc(fmt(mem))+' nodes'+(c.manual?` (${esc(fmt(c.manual))} added by hand)`:'')],['Added by hand',n.manual?'This subnet was created for a host an analyst added: it is not in the logs.':'']]);
+    h+=`<div class="gact">${st.view==='subnet'&&st.subnet===n.id?'':`<button data-open="${esc(n.id)}">Open this subnet</button>`}<button data-q="subnet:${esc(n.cidr)}">Filter to this subnet</button></div>`;
     return h;
   }
   if(n.type==='host'){const fw=fwdFrom.get(n.id)||[];
@@ -17912,9 +18230,11 @@ function detailHTML(n){
     h+=rows([['Type',esc(n.sensorType)],['Vendor',esc(n.vendor)],['IPs',esc((n.ips||[]).join(', '))],['Telemetry',chips(n.telemetry)],
       ['Datasets',esc((n.datasets||[]).join(', '))],['Observes',links(obsOf.get(n.id))],['Subnets',links(inSub.get(n.id))],...seen(n)]);
   }
+  if(n.manual)h+=manualBlock(n);
+  const sup=SUP.get(n.id);if(sup)h+=`<div class="ann"><b>Also added by hand</b><p class="hint" style="margin:0">${esc(sup.addedBy||'An analyst')} added this host before it appeared in the logs${sup.note?': “'+esc(sup.note)+'”':''}. The logs' version is shown.</p><div class="btnrow"><button data-man="drop" data-id="${esc(n.id)}">Remove the manual entry</button></div></div>`;
   if(HUB.on)return h+hubAnnBlock(n);
   const a=ann[n.id]||{};
-  h+=`<div class="ann"><b style="font-size:13px">Annotation</b><select data-ann="tag" data-id="${esc(n.id)}" aria-label="Tag"><option value="">No tag</option>${Object.entries(TAGS).map(([k,[l]])=>`<option value="${k}"${a.tag===k?' selected':''}>${esc(l)}</option>`).join('')}</select><textarea data-ann="note" data-id="${esc(n.id)}" rows="3" placeholder="Analyst note (kept in this browser)" aria-label="Note">${esc(a.note||'')}</textarea></div>`;
+  h+=`<div class="ann"><b>Annotation</b><select data-ann="tag" data-id="${esc(n.id)}" aria-label="Tag"><option value="">No tag</option>${Object.entries(TAGS).map(([k,[l]])=>`<option value="${k}"${a.tag===k?' selected':''}>${esc(l)}</option>`).join('')}</select><textarea data-ann="note" data-id="${esc(n.id)}" rows="3" placeholder="Analyst note (kept in this browser)" aria-label="Note">${esc(a.note||'')}</textarea></div>`;
   return h;
 }
 
@@ -17922,7 +18242,7 @@ function detailHTML(n){
 function saveAnn(){try{localStorage.setItem(annKey(),JSON.stringify(ann))}catch(e){}annCount()}
 function annCount(){if(HUB.on)return hubAnnCount();const n=Object.keys(ann).length;$('#annN').textContent=n?`${n} annotated node${n===1?'':'s'} (kept in this browser for case ${D?.case?.id||'—'}).`:'None yet. Tag nodes from the details panel.'}
 function setAnn(id,field,val){const a=ann[id]||{};a[field]=val;if(!a.tag&&!a.note)delete ann[id];else ann[id]=a;saveAnn();
-  if(field==='tag'&&cy){const e=cy.getElementById(id);if(e.length){if(a.tag&&TAGS[a.tag]){e.data('tag',a.tag);e.data('tagc',TAGS[a.tag][1])}else{e.removeData('tag tagc')}}}}
+  if(field==='tag'&&cy){const e=cy.getElementById(id);if(e.length){if(a.tag&&TAGS[a.tag])e.data('tag',a.tag);else e.removeData('tag')}legend()}}
 
 /* ---------- gaps ---------- */
 let G=[];
@@ -17940,7 +18260,9 @@ function gaps(){
     {id:'conf',t:'Conflict IPs',cols:['IP','Claimed by','Subnet'],
       r:ips.filter(n=>n.coverage==='conflict').map(n=>[n.id,n.ip,(claims.get(n.id)||[]).map(x=>nameOf(N.get(x))).join(' '),sn(n)])},
     {id:'noet',t:'Hosts with no endpoint telemetry',cols:['Host','OS','Coverage','Subnet'],
-      r:hosts.filter(h=>(h.roles||[]).includes('no endpoint telemetry')).map(h=>[h.id,nameOf(h),h.os,h.coverage,sn(h)])},
+      r:hosts.filter(h=>(h.roles||[]).includes('no endpoint telemetry')&&!h.manual).map(h=>[h.id,nameOf(h),h.os,h.coverage,sn(h)])},
+    {id:'man',t:'Added by hand (not in the logs)',cols:['Node','Kind','Added by','Why'],
+      r:D.nodes.filter(n=>n.manual&&n.type!=='subnet').map(n=>[n.id,nameOf(n),n.type==='external'?'external':'internal',n.addedBy||'',n.note||''])},
     {id:'coll',t:'Collector blast radius',cols:['Collector','Hosts behind it','Key terrain behind it'],num:[1],
       r:D.nodes.filter(isColl).map(c=>{const f=fwdFrom.get(c.id)||[];return [c.id,nameOf(c),f.length,f.map(x=>N.get(x)).filter(x=>x?.keyTerrain).map(nameOf).join(' ')]}).sort((a,b)=>b[2]-a[2])},
     {id:'kt',t:'Key terrain',cols:['Asset','Node','Coverage','ATT&CK %','HV visible'],num:[3],
@@ -17949,13 +18271,14 @@ function gaps(){
       r:(D.highValueTtps||[]).slice().sort((a,b)=>(ord[a.status]??9)-(ord[b.status]??9)).map(t=>['',t.id,t.name,t.inCase?'yes':'no',t.status])},
   ];
   const cap=200;
-  $('#gaps').innerHTML=G.map(g=>`<details class="g" id="g-${g.id}"${g.r.length&&g.bad?' open':''}><summary>${esc(g.t)}<span class="n${g.bad&&g.r.length?' bad':''}">${g.r.length}</span></summary>
-    ${g.r.length?`<div class="gact"><button data-csv="${g.id}">Copy CSV</button>${SA?`<button data-dl="${g.id}">Download CSV</button>`:''}</div>
-    <div class="gt"><table><thead><tr>${g.cols.map((c,i)=>`<th${(g.num||[]).includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.r.slice(0,cap).map(r=>`<tr${r[0]?` data-goto="${esc(r[0])}"`:''}>${r.slice(1).map((v,i)=>`<td${(g.num||[]).includes(i)?' class="n"':''}${g.id==='kt'&&v==='NOT SEEN'?' style="color:var(--red);font-weight:600"':''}${g.id==='hv'&&i===3&&/blind|no analytic/i.test(v)?' style="color:var(--red);font-weight:600"':''}>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    ${g.r.length>cap?`<p class="hint">Showing ${cap} of ${g.r.length}. The CSV has all rows.</p>`:''}`:'<p class="hint">None.</p>'}</details>`).join('');
+  const some=G.filter(g=>g.r.length),none=G.filter(g=>!g.r.length);
+  $('#gaps').innerHTML=some.map(g=>`<details class="g" id="g-${g.id}"${g.r.length&&g.bad?' open':''}><summary>${esc(g.t)}<span class="n${g.bad&&g.r.length?' bad':''}">${g.r.length}</span></summary>
+    <div class="gact"><button data-csv="${g.id}">Copy CSV</button>${SA?`<button data-dl="${g.id}">Download CSV</button>`:''}</div>
+    <div class="gt"><table><thead><tr>${g.cols.map((c,i)=>`<th${(g.num||[]).includes(i)?' class="n"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.r.slice(0,cap).map(r=>`<tr${r[0]?` data-goto="${esc(r[0])}"`:''}>${r.slice(1).map((v,i)=>`<td${(g.num||[]).includes(i)?' class="n"':''}${g.id==='kt'&&v==='NOT SEEN'?' class="redtxt"':''}${g.id==='hv'&&i===3&&/blind|no analytic/i.test(v)?' class="redtxt"':''}>${esc(typeof v==='number'?fmt(v):v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${g.r.length>cap?`<p class="hint">Showing ${cap} of ${g.r.length}. The CSV has all rows.</p>`:''}</details>`).join('')+(none.length?`<p class="hint">Nothing to report for: ${none.map(g=>esc(g.t.toLowerCase())).join('; ')}.</p>`:'')+(some.length?'':'<p class="mut">No gaps found in this export.</p>');
 }
 const gcsv=id=>{const g=G.find(x=>x.id===id);return csv([g.cols,...g.r.map(r=>r.slice(1))])};
-function showTab(t){for(const [p,b] of [['det','tD'],['intel','tI'],['chains','tC'],['gaps','tG']]){$('#'+p).hidden=p!==t;$('#'+b).setAttribute('aria-selected',p===t)}
+function showTab(t){if(t!=='det'&&t!=='gaps'&&!HUB.on)t='det';for(const [p,b] of [['det','tD'],['intel','tI'],['chains','tC'],['gaps','tG']]){$('#'+p).hidden=p!==t;$('#'+b).setAttribute('aria-selected',p===t)}
   if(t==='intel'&&HUB.sel&&N.has(HUB.sel))ensureIntel(HUB.sel);if(t==='chains')paintChains()}
 
 /* ---------- image export ---------- */
@@ -17965,7 +18288,7 @@ function exportPng(){
   const img=new Image();img.onload=()=>{
     const fs=Math.max(18,Math.round(img.width/95)),pad=fs,lh=fs*1.45,c=D.case||{},s=D.source||{},g=D.settings||{};
     const lines=[[`${c.id||''}  ${c.name||''}${fromSample?'  (SYNTHETIC SAMPLE)':''}`,C.ink,'700'],
-      [`View: ${st.view}  ·  colour: ${$('#lens').selectedOptions[0].text}${st.lens==='tel'?' = '+catName(st.tel):''}${st.q?'  ·  filter: '+st.q:''}`,C.muted,'400'],
+      [`View: ${$$('#crumbL button').map(b=>b.textContent).join(' › ')||st.view}${VI.pages>1?` (page ${st.page+1} of ${VI.pages})`:''}  ·  colour: ${$('#lens').selectedOptions[0].text}${st.lens==='tel'?' = '+catName(st.tel):''}${st.q?'  ·  filter: '+st.q:''}`,C.muted,'400'],
       [`Data: ${s.cluster||'?'} ${dt(s.from)} → ${dt(s.to)}  ·  exported ${dt(D.exported)}  ·  equivalents ${g.dataSourceEquivalents?'on':'off'}, passthrough ${g.networkPassthrough?'on':'off'}, EDR covers native ${g.edrCoversNative?'on':'off'}`,C.muted,'400']];
     if(D._warn.length)lines.push([`${D._warn.length} warning(s): ${D._warn.join(' | ')}`.slice(0,260),C.red,'600']);
     if(HUB.on)lines.push(...pngChainLines());
@@ -17973,11 +18296,165 @@ function exportPng(){
     const x=cv.getContext('2d');x.fillStyle=C.bg;x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0);
     x.fillStyle=C.line;x.fillRect(0,img.height,cv.width,Math.max(2,fs/8));
     lines.forEach(([t,col,w],i)=>{x.fillStyle=col;x.font=`${w} ${fs}px Inter, system-ui, sans-serif`;x.fillText(t,pad,img.height+pad+lh*(i+.8))});
-    const url=cv.toDataURL('image/png'),name=`assetmap-${(c.id||'case').replace(/[^\w.-]/g,'_')}-${st.view}.png`;
+    const url=cv.toDataURL('image/png'),name=`assetmap-${(c.id||'case').replace(/[^\w.-]/g,'_')}-${st.view==='subnet'?String(N.get(st.subnet)?.cidr).replace(/[^\w.-]/g,'_'):st.view}.png`;
     const im=document.createElement('img');im.src=url;im.alt='Exported map image';
     modal('Map image',im,SA?[['Download PNG',()=>download(name,url),1]]:[]);
     if(!SA)$('#mR').insertAdjacentHTML('afterbegin','<span class="hint" style="margin-right:auto">Right-click or long-press the image to save it.</span>');
   };img.src=uri;
+}
+
+/* ---------- manual hosts (v2 plan, section 3): nodes an analyst adds because the logs do not show them. On a hub they
+   live on the hub (hub.js); opened from disk they live in this browser and travel in the exported map JSON. ---------- */
+const manKey=id=>'assetmap-manual:'+(id||'nocase');
+const isV4=s=>/^(\d{1,3})(\.\d{1,3}){3}$/.test(s)&&s.split('.').every(o=>+o<256);
+function v6parts(s){if(!/^[0-9a-f:.]+$/i.test(s)||!s.includes(':'))return null;
+  let t=s;const m=t.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);if(m){if(!isV4(m[2]))return null;const o=m[2].split('.').map(Number);t=m[1]+((o[0]<<8)|o[1]).toString(16)+':'+((o[2]<<8)|o[3]).toString(16)}
+  const h=t.split('::');if(h.length>2)return null;
+  const a=h[0]?h[0].split(':'):[],b=h.length===2&&h[1]?h[1].split(':'):[];
+  if(h.length===1&&a.length!==8)return null;if(h.length===2&&a.length+b.length>7)return null;
+  const p=[...a,...Array(h.length===2?8-a.length-b.length:0).fill('0'),...b];
+  return p.every(x=>/^[0-9a-f]{1,4}$/i.test(x))?p.map(x=>parseInt(x,16)):null}
+const isIP=s=>isV4(s)||!!v6parts(s);
+const v6str=p=>{let s=p.map(x=>x.toString(16)).join(':');const z=s.match(/(^|:)0(:0)+(:|$)/);return z?s.replace(z[0],'::').replace(/:{3,}/,'::'):s};
+function isPublic(ip){
+  if(isV4(ip)){const [a,b]=ip.split('.').map(Number);return !(a===0||a===10||a===127||a>=224||(a===100&&b>=64&&b<128)||(a===169&&b===254)||(a===172&&b>=16&&b<32)||(a===192&&b===168)||(a===192&&b===0)||(a===198&&(b===18||b===19)))}
+  const p=v6parts(ip);if(!p)return false;return (p[0]&0xe000)===0x2000&&!(p[0]===0x2001&&p[1]===0xdb8);          // global unicast, not documentation space
+}
+function cidrOf(ip,len){
+  if(isV4(ip)){const n=v4(ip).n;return prefixKey(n,len)}
+  const p=v6parts(ip).slice();for(let i=0;i<8;i++){const bits=Math.max(0,Math.min(16,len-i*16));p[i]=bits===16?p[i]:bits===0?0:p[i]&(0xffff<<(16-bits))&0xffff}
+  return v6str(p)+'/'+len;
+}
+function inCidr(ip,cidr){
+  const [net,len0]=String(cidr).split('/'),len=+len0;
+  if(isV4(ip)&&isV4(net))return prefixKey(v4(ip).n,len)===prefixKey(v4(net).n,len);
+  const a=v6parts(ip),b=v6parts(net);if(!a||!b)return false;return cidrOf(ip,len)===cidrOf(net,len);
+}
+function subnetFor(ip,map){
+  let best=null;
+  for(const n of map.nodes)if(n.type==='subnet'&&n.cidr&&String(n.cidr).includes('/')){const len=+n.cidr.split('/')[1];if(inCidr(ip,n.cidr)&&(!best||len>best.len))best={cidr:n.cidr,len}}
+  if(best)return best.cidr;
+  const s=map.source||{};return cidrOf(ip,isV4(ip)?(+s.subnetV4||24):(+s.subnetV6||64));
+}
+const platOf=o=>/windows|win\d|win /i.test(o)?'Windows':/mac ?os|os ?x|darwin/i.test(o)?'macOS':/linux|ubuntu|debian|rhel|red ?hat|centos|rocky|alma|suse|fedora|amazon|oracle|kali|arch/i.test(o)?'Linux':'';
+/* the same rules as hub/manual.py build(): returns the node to store, or throws an Error with the reason */
+function manualBuild(req,map,existing){
+  const now=new Date().toISOString(),who=(D&&D.case&&D.case.analyst)||'this browser',note=String(req.note||'').trim();
+  if(note.length>2000)throw new Error('The note is longer than 2000 characters.');
+  const meta={manual:true,note,addedBy:existing?existing.addedBy:who,addedAt:existing?existing.addedAt:now};if(existing){meta.updatedBy=who;meta.updatedAt=now}
+  const ids=new Set(map.nodes.map(n=>n.id)),kind=existing?existing.type:req.kind;
+  if(kind==='external'){
+    let v=existing?existing.value:String(req.value||'').trim(),k;
+    if(isIP(v)){if(!isPublic(v))throw new Error(`${v} is not a public address. Internal hosts are added as internal hosts, not as External.`);k=isV4(v)?'IPv4-Addr':'IPv6-Addr';if(!isV4(v))v=v6str(v6parts(v))}
+    else if(/^(?=.{1,253}$)(?!-)([a-z0-9-]{1,63}(?<!-)\.)+[a-z]{2,63}$/i.test(v)){k='Domain-Name';v=v.toLowerCase()}
+    else throw new Error(`${JSON.stringify(v)} is not an IP address or a domain name.`);
+    if(!existing&&ids.has('ext:'+v))throw new Error(`${v} is already on this map.`);
+    return {id:'ext:'+v,type:'external',label:v,value:v,kind:k,...meta};
+  }
+  const name=String(req.name||'').trim().replace(/\.$/,'');
+  if(name.length>253||/[\s/<>"'`\\]/.test(name))throw new Error('The host name cannot contain spaces, slashes, quotes or angle brackets.');
+  const ips=[...new Set((Array.isArray(req.ips)?req.ips:String(req.ips||'').split(/[\s,;]+/)).map(x=>String(x).trim()).filter(Boolean))];
+  for(const ip of ips)if(!isIP(ip))throw new Error(`${JSON.stringify(ip)} is not an IP address.`);
+  if(ips.length>16)throw new Error('At most 16 IP addresses per host.');
+  let id;
+  if(existing)id=existing.id;
+  else if(name){const key=name.toLowerCase().split('.')[0];if(!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(key))throw new Error("The host name must start with a letter or digit and use letters, digits, '-' or '_'.");id='host:'+key}
+  else if(ips.length)id='ip:'+ips[0];
+  else throw new Error('Give the host a name, an IP address, or both.');
+  if(!existing&&ids.has(id))throw new Error(`${id.split(':').slice(1).join(':')} is already on this map.`);
+  for(const n of map.nodes){if(n.type==='subnet'||n.id===id)continue;for(const ip of ipsOf(n))if(ips.includes(ip))throw new Error(`${ip} already belongs to ${nameOf(n)} on this map.`)}
+  let subnet=String(req.subnet||'').trim();
+  if(subnet){const [a,l]=subnet.split('/');if(!isIP(a)||!/^\d+$/.test(l||'')||+l>(isV4(a)?32:128))throw new Error(`${JSON.stringify(subnet)} is not a subnet (use CIDR, e.g. 10.20.3.0/24).`);subnet=cidrOf(a,+l)}
+  else if(ips.length)subnet=subnetFor(ips[0],map);
+  const os=String(req.os||'').trim().slice(0,120);
+  if(id.startsWith('ip:'))return {id,type:'ip',label:name||id.slice(3),ip:id.slice(3),names:name?[name]:[],coverage:'manual',telemetry:[],onWire:[],seenBy:[],reportedBy:[],networkDevice:null,os,platform:platOf(os),keyTerrain:null,visibility:null,subnet,...meta};
+  const label=name||(existing||{}).label||id.slice(5);
+  return {id,type:'host',label,names:[label],ips,ipSource:'manual',os,platform:platOf(os),coverage:'manual',telemetry:[],onWire:[],roles:['no endpoint telemetry'],agents:[],datasets:[],keyTerrain:null,visibility:null,subnet,...meta};
+}
+/* the same layering as hub/manual.py layer(): manual nodes over the map; a node the logs now show wins */
+function manualLayer(map,list){
+  if(!list.length)return map;
+  const out={...map,nodes:map.nodes.slice(),edges:map.edges.slice()},by=new Map(out.nodes.map((n,i)=>[n.id,i]));
+  const net=new Set((map.categories||[]).filter(c=>c.layer==='network').map(c=>c.key)),sup=[];
+  for(const m of list){
+    if(by.has(m.id)){sup.push({id:m.id,note:m.note||'',addedBy:m.addedBy});continue}
+    const n=JSON.parse(JSON.stringify(m));
+    if(n.type!=='external'&&n.subnet){const sid='subnet:'+n.subnet;
+      if(!by.has(sid)){by.set(sid,out.nodes.length);out.nodes.push({id:sid,type:'subnet',label:n.subnet,cidr:n.subnet,manual:true,counts:{ips:0,agent:0,forwarded:0,dark:0,conflict:0,onWire:0,manual:0},onWirePct:0,telemetry:[],sensorIds:[]})}
+      const i=by.get(sid),s=out.nodes[i]={...out.nodes[i],counts:{...(out.nodes[i].counts||{})}};s.counts.manual=(s.counts.manual||0)+1;
+      n.onWire=(s.telemetry||[]).filter(k=>!net.size||net.has(k));out.edges.push({source:n.id,target:sid,type:'in_subnet'})}
+    by.set(n.id,out.nodes.length);out.nodes.push(n)}
+  if(sup.length)out.manualSuperseded=sup;
+  return out;
+}
+/* offline: split the file into what the logs showed and what was added by hand, merge with this browser's own additions */
+let BASE=null;
+function adoptManual(j){
+  const mine=j.nodes.filter(n=>n&&n.manual&&n.type!=='subnet'),gone=new Set(j.nodes.filter(n=>n&&n.manual).map(n=>n.id));
+  BASE={...j,nodes:j.nodes.filter(n=>!gone.has(n.id)),edges:j.edges.filter(e=>!gone.has(e.source)&&!gone.has(e.target))};delete BASE.manualSuperseded;
+  MAN=new Map(mine.map(n=>[n.id,n]));
+  if(!fromSample)try{for(const n of JSON.parse(localStorage.getItem(manKey(j.case&&j.case.id))||'[]'))if(n&&n.id&&n.manual)MAN.set(n.id,n)}catch(e){}
+  return manualLayer(BASE,[...MAN.values()]);
+}
+function manualSaveLocal(){if(!fromSample)try{localStorage.setItem(manKey(D.case&&D.case.id),JSON.stringify([...MAN.values()]))}catch(e){toast('This browser would not store the manual hosts. Use Export map JSON to keep them.',5000)}
+  keepView=true;relayer=true;load(BASE,fromSample)}
+const manualNodes=()=>D?D.nodes.filter(n=>n.manual&&n.type!=='subnet'):[];
+function manualForm(node,preset={}){
+  if(!D){toast('Open a map first.');return}
+  const ed=!!node,ext=ed?node.type==='external':preset.kind==='external';
+  const f=document.createElement('form');f.className='form';f.noValidate=true;
+  const subsL=subs().filter(s=>!s.pseudo).sort(tileSort);
+  f.innerHTML=`${ed?'':`<fieldset><legend>What are you adding?</legend><label><input type="radio" name="mk" value="host"${ext?'':' checked'}> Internal host</label><label><input type="radio" name="mk" value="external"${ext?' checked':''}> External IP or domain</label></fieldset>`}
+<div data-for="host"><label>Host name<input type="text" id="mfN" maxlength="253" spellcheck="false" placeholder="e.g. lab-pc7 (leave empty if you only know the address)"></label>
+<label>IP addresses (space or comma separated)<input type="text" id="mfI" spellcheck="false" placeholder="10.20.3.44"></label>
+<div class="two"><label>Subnet<input type="text" id="mfS" list="mfSL" spellcheck="false" placeholder="picked from the first IP"><datalist id="mfSL">${subsL.map(s=>`<option value="${esc(s.cidr)}"></option>`).join('')}</datalist></label>
+<label>OS (optional)<input type="text" id="mfO" maxlength="120" placeholder="Windows Server 2019"></label></div>
+<p class="hint" style="margin:0">It has no telemetry of its own, so it is scored on the network sources that see its subnet. A subnet that is not on the map yet is created.</p></div>
+<div data-for="external"><label>IP address or domain<input type="text" id="mfV" maxlength="253" spellcheck="false" placeholder="185.220.101.4 or evil.example"></label>
+<p class="hint" style="margin:0">Attacker infrastructure seen in evidence. Private addresses are internal hosts. ${HUB.on?'In OpenCTI it becomes an IP address or domain observable in the case.':''}</p></div>
+<label>Why are you adding it?<textarea id="mfW" class="short" rows="3" maxlength="2000" placeholder="Where you saw it: the evidence, the ticket, who told you"></textarea></label>
+<p class="err" id="mfE" role="alert" hidden></p>`;
+  const kind=()=>ed?(ext?'external':'host'):f.querySelector('[name=mk]:checked').value;
+  const swap=()=>{for(const d of $$('[data-for]',f))d.hidden=d.dataset.for!==kind()};
+  $$('[name=mk]',f).forEach(r=>r.onchange=swap);
+  if(ed){$('#mfN',f).value=node.type==='ip'?(node.names||[])[0]||'':node.label||'';$('#mfI',f).value=ipsOf(node).join(', ');$('#mfS',f).value=node.subnet||'';$('#mfO',f).value=node.os||'';$('#mfV',f).value=node.value||'';$('#mfW',f).value=node.note||'';
+    if(ext)$('#mfV',f).disabled=true;if(node.type==='ip')$('#mfI',f).disabled=true}
+  else{$('#mfV',f).value=preset.value||'';$('#mfI',f).value=preset.ip||''}
+  swap();
+  let busy=false;
+  const save=async()=>{
+    if(busy)return;const bad=m=>{$('#mfE',f).textContent=m;$('#mfE',f).hidden=false};
+    const req=kind()==='external'?{kind:'external',value:$('#mfV',f).value.trim(),note:$('#mfW',f).value}
+      :{kind:'host',name:$('#mfN',f).value.trim(),ips:$('#mfI',f).value.split(/[\s,;]+/).filter(Boolean),subnet:$('#mfS',f).value.trim(),os:$('#mfO',f).value.trim(),note:$('#mfW',f).value};
+    busy=true;
+    try{
+      let n;
+      if(HUB.on)n=await hubManualSave(req,node);
+      else{n=manualBuild(req,manualLayer(BASE,[...MAN.values()].filter(m=>!node||m.id!==node.id)),node);MAN.set(n.id,n);manualSaveLocal()}
+      closeModal();toast(ed?`${nameOf(n)} updated.`:`${nameOf(n)} added to the map.`);
+      if(preset.then)preset.then(n);else{prefTab='det';jumpTo(n.id)}
+    }catch(e){if(e.status!==401)bad(e.message)}finally{busy=false}
+  };
+  f.addEventListener('submit',e=>{e.preventDefault();save()});
+  modal(ed?`Edit ${nameOf(node)}`:'Add a host the logs do not show',f,[[ed?'Save changes':'Add to the map',save,1]]);
+  $('#modal .dlg').classList.add('sm');$('#modal').dataset.sticky='1';setTimeout(()=>(ext?$('#mfV',f):$('#mfN',f)).focus(),0);
+}
+function manualRemove(node){
+  const used=HUB.on?HUB.steps.filter(s=>s.source.nodeId===node.id||s.target.nodeId===node.id).length:0;
+  modal(`Remove ${nameOf(node)} from the map?`,`<p style="margin:0">This takes <b>${esc(nameOf(node))}</b> off the map for everyone on this case.</p>
+<p class="hint">${HUB.on?'Nothing is deleted in OpenCTI: a System, observable, note or chain step made for it stays there.':'It is removed from this browser and from the next export.'}${used?` ${used} chain step${used===1?' uses':'s use'} it: ${used===1?'it stays':'they stay'} in OpenCTI and show${used===1?'s':''} as “not on this map”.`:''}</p>`,
+    [['Remove from the map',async()=>{try{if(HUB.on)await hubManualRemove(node);else{MAN.delete(node.id);manualSaveLocal()}closeModal();toast(`${nameOf(node)} removed from the map.`);$('#det').innerHTML='<p class="mut">Click a subnet to open it, or search for a host.</p>'}
+      catch(e){if(e.status!==401){closeModal();toast(e.message,5000)}}},1]]);
+  $('#modal .dlg').classList.add('sm');
+}
+function manualBlock(n){
+  return `<div class="ann"><b>Added by hand</b><p class="hint" style="margin:0">${esc(n.addedBy||'An analyst')}${n.addedAt?' · '+esc(dt(n.addedAt)):''}${n.updatedBy?` · edited by ${esc(n.updatedBy)}`:''}. Not in the logs${n.type==='external'?'':': scored on the network sources of its subnet only'}.</p>${n.note?`<p style="margin:0;white-space:pre-wrap">${esc(n.note)}</p>`:''}<div class="btnrow"><button data-man="edit" data-id="${esc(n.id)}">Edit</button><button data-man="remove" data-id="${esc(n.id)}">Remove</button></div></div>`}
+function exportMap(){
+  if(!D){toast('Nothing to export yet.');return}
+  const out={...D,exported:new Date().toISOString()};delete out._warn;
+  const name=`assetmap-${String(D.case?.id||'case').replace(/[^\w.-]/g,'_')}-${new Date().toISOString().slice(0,10)}.json`,txt=JSON.stringify(out,null,1);
+  if(SA){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));download(name,u);setTimeout(()=>URL.revokeObjectURL(u),2000);toast(`Saved ${name}${manualNodes().length?` with ${manualNodes().length} manual node(s)`:''}.`);return}catch(e){}}
+  copyText(txt,'Map JSON');
 }
 
 /* ---------- loading ---------- */
@@ -17989,45 +18466,75 @@ const loadSample=()=>parseAndLoad($('#sample').textContent,true);
 $('#bOpen').onclick=$('#bOpen2').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
 $('#bSample').onclick=$('#bSample2').onclick=loadSample;
-$('#bPaste').onclick=()=>{const ta=document.createElement('textarea');ta.placeholder='Paste the contents of assetmap-<case>-<date>.json';modal('Paste asset map JSON',ta,[['Load',()=>{closeModal();parseAndLoad(ta.value,false)},1]])};
+$('#bPaste').onclick=()=>{const ta=document.createElement('textarea');ta.placeholder='Paste the contents of assetmap-<case>-<date>.json';ta.setAttribute('aria-label','Asset map JSON');modal('Paste asset map JSON',ta,[['Load',()=>{closeModal();parseAndLoad(ta.value,false)},1]])};
 $('#bPng').onclick=exportPng;
-$$('#views button').forEach(b=>b.onclick=()=>{if(!D)return;st.view=b.dataset.v;render()});
+$('#bSave').onclick=exportMap;
+$('#bAdd').onclick=()=>manualForm();
+$$('#views button').forEach(b=>b.onclick=()=>{if(!D||b.disabled)return;goView(b.dataset.v)});
 $('#ktSel').onchange=e=>{st.kt=e.target.value;render()};
 $('#lens').onchange=e=>{st.lens=e.target.value;syncControls();applyLens()};
 $('#telSel').onchange=e=>{st.tel=e.target.value;applyLens()};
 $('#oFwd').onchange=e=>{st.showFwd=e.target.checked;render()};
 $('#oObs').onchange=e=>{st.showObs=e.target.checked;render()};
-$('#oGrid').onchange=e=>{st.grid=e.target.checked;render()};
 $('#oLbl').onchange=e=>{st.labels=e.target.checked;if(cy)cy.style(styles(C))};
-let qT;$('#q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{st.q=e.target.value.trim();applyFilter()},180)});
-const setQ=q=>{$('#q').value=q;st.q=q;applyFilter()};
+/* search box: results as you type, arrows and Enter to pick, Esc to clear */
+let qT;const qi=$('#q');
+qi.addEventListener('input',e=>{clearTimeout(qT);F.open=true;F.hi=0;qT=setTimeout(()=>{st.q=e.target.value.trim();applyFilter();paintResults()},120)});
+qi.addEventListener('focus',()=>{F.open=true;paintResults()});
+qi.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!F.open){F.open=true}else F.hi+=e.key==='ArrowDown'?1:-1;paintResults()}
+  else if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);if(st.q!==qi.value.trim()){st.q=qi.value.trim();applyFilter()}const n=F.list[F.hi];if(n)pick(n.id);else paintResults()}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clearTimeout(qT);if(qi.value||st.q)setQ('');else{F.open=false;paintResults();qi.blur()}}});
+function pick(id){   // a name search has done its job once you pick; a key:value filter stays on while you work through it
+  if(parseQ(st.q).some(t=>KEYS.includes(t.k))){F.open=false;paintResults()}else setQ('');
+  qi.blur();prefTab=HUB.on?'intel':'det';jumpTo(id)}
+$('#qres').addEventListener('mousedown',e=>{const o=e.target.closest('[data-pick]');if(o){e.preventDefault();pick(o.dataset.pick);return}
+  const h=e.target.closest('[data-qh]');if(h){e.preventDefault();setQ(h.dataset.qh,true);qi.focus();if(h.dataset.qh.endsWith(':'))qi.setSelectionRange(qi.value.length,qi.value.length)}});
+document.addEventListener('mousedown',e=>{if(F.open&&!e.target.closest('.find')){F.open=false;paintResults()}
+  const m=$('#more');if(m.open&&!e.target.closest('#more'))m.open=false});
+$('#more').addEventListener('click',e=>{if(e.target.closest('.menu button'))$('#more').open=false});
+let hT;$('#hq').addEventListener('input',e=>{clearTimeout(hT);hT=setTimeout(()=>{st.hq=e.target.value.trim();st.page=0;render();$('#hq').focus()},160)});
+$('#pgP').onclick=()=>{if(st.page>0){st.page--;render()}};
+$('#pgX').onclick=()=>{if(st.page<VI.pages-1){st.page++;render()}};
 $('#zIn').onclick=()=>cy&&cy.zoom({level:cy.zoom()*1.3,renderedPosition:{x:cy.width()/2,y:cy.height()/2}});
 $('#zOut').onclick=()=>cy&&cy.zoom({level:cy.zoom()/1.3,renderedPosition:{x:cy.width()/2,y:cy.height()/2}});
 $('#zFit').onclick=fit;
-$('#zRe').onclick=()=>{CH.noPins=true;render()};
+$('#zRe').onclick=()=>{CH.noPins=true;LAYC.delete(viewKey());render()};
 $('#tD').onclick=()=>{prefTab='det';showTab('det')};$('#tG').onclick=()=>showTab('gaps');
 $('#tI').onclick=()=>{prefTab='intel';showTab('intel')};$('#tC').onclick=()=>showTab('chains');
+/* the options column: collapsible, closed by default on screens narrower than 1400 px; the choice is remembered */
+function setLeft(open,save){document.body.classList.toggle('lclosed',!open);$('#bLeft').setAttribute('aria-expanded',open);if(save)try{localStorage.setItem('parry.map.left',open?'open':'closed')}catch(e){}if(cy)setTimeout(()=>cy&&cy.resize(),0)}
+$('#bLeft').onclick=()=>setLeft(document.body.classList.contains('lclosed'),true);
+{let p=null;try{p=localStorage.getItem('parry.map.left')}catch(e){}setLeft(p?p==='open':innerWidth>=1400,false)}
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-goto]');if(g&&D){focusNode(g.dataset.goto);return}
-  const q=e.target.closest('[data-q]');if(q&&D){const v=q.dataset.q;if(v.startsWith('#')){showTab('gaps');const d=$(v);if(d){d.open=true;d.scrollIntoView({block:'start'})}}else setQ(v);return}
-  const o=e.target.closest('[data-open]');if(o){st.view='subnets';pendingFocus=o.dataset.open;render();return}
+  const g=e.target.closest('[data-goto]');if(g&&D){jumpTo(g.dataset.goto);return}
+  const q=e.target.closest('[data-q]');if(q&&D){const v=q.dataset.q;if(v.startsWith('#')){showTab('gaps');const d=$(v);if(d){d.open=true;d.scrollIntoView({block:'start'})}}else{setQ(v,true);$('#q').focus()}return}
+  const o=e.target.closest('[data-open]');if(o){jumpTo(o.dataset.open);return}
+  const mn=e.target.closest('[data-man]');if(mn){const n=N.get(mn.dataset.id);if(n&&n.manual)(mn.dataset.man==='edit'?manualForm:manualRemove)(n);return}
   const c=e.target.closest('[data-csv]');if(c){copyText(gcsv(c.dataset.csv),'CSV');return}
   const d=e.target.closest('[data-dl]');if(d){download(`${D.case?.id||'case'}-${d.dataset.dl}.csv`,'data:text/csv;charset=utf-8,'+encodeURIComponent(gcsv(d.dataset.dl)))}
 });
 document.addEventListener('change',e=>{const a=e.target.closest('[data-ann]');if(a)setAnn(a.dataset.id,a.dataset.ann,a.value)});
 document.addEventListener('input',e=>{const a=e.target.closest('textarea[data-ann]');if(a)setAnn(a.dataset.id,'note',a.value)});
 $('#bAnnOut').onclick=()=>{if(!D)return;copyText(JSON.stringify({schema:'parrymatrix.assetmap-annotations/1',case:D.case?.id||null,annotations:ann},null,1),'Annotations')};
-$('#bAnnIn').onclick=()=>{if(!D)return;const ta=document.createElement('textarea');ta.placeholder='Paste annotations JSON';modal('Paste annotations',ta,[['Merge in',()=>{try{const j=JSON.parse(ta.value);const a=j.annotations||j;let n=0;for(const [k,v] of Object.entries(a))if(N.has(k)&&v&&typeof v==='object'){ann[k]={tag:TAGS[v.tag]?v.tag:'',note:String(v.note||'')};n++}saveAnn();closeModal();render();toast(`Merged ${n} annotation(s).`)}catch(err){toast('Not valid annotations JSON.')}},1]])};
+$('#bAnnIn').onclick=()=>{if(!D)return;const ta=document.createElement('textarea');ta.placeholder='Paste annotations JSON';ta.setAttribute('aria-label','Annotations JSON');modal('Paste annotations',ta,[['Merge in',()=>{try{const j=JSON.parse(ta.value);const a=j.annotations||j;let n=0;for(const [k,v] of Object.entries(a))if(N.has(k)&&v&&typeof v==='object'){ann[k]={tag:TAGS[v.tag]?v.tag:'',note:String(v.note||'')};n++}saveAnn();closeModal();render();toast(`Merged ${n} annotation(s).`)}catch(err){toast('Not valid annotations JSON.')}},1]])};
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();else if(document.activeElement===$('#q')){setQ('');$('#q').blur()}}
-  if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}});
+  if(e.key==='Escape'){if(!$('#modal').hidden)closeModal();else if($('#more').open){$('#more').open=false;$('#more summary').focus()}}
+  if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('#modal').hidden){e.preventDefault();$('#q').focus()}});
 const stage=$('#stage');
 addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('drop')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)stage.classList.remove('drop')});
 addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');readFile(e.dataTransfer.files[0])});
-const restyle=()=>{C=palette();if(cy){cy.style(styles(C));applyLens()}else legend();if(D){kpis();gaps()}};
+/* theme: system (follows the OS), light or dark; kept in this browser and shared with PARRYMATRIX. One palette: the page
+   reads the CSS variables, restyle() hands the same values to Cytoscape, and the image export uses whatever is showing. */
+const restyle=()=>{C=palette();if(HUB.on)hubRestyle();if(cy){cy.batch(()=>{cy.style(styles(C));applyLens()})}else legend();if(D){kpis();gaps()}};
 const themeObs=new MutationObserver(restyle);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',restyle)}catch(e){}
+const THEME_KEY='parry.theme';
+function applyTheme(v){const r=document.documentElement;if(v==='dark'||v==='light')r.setAttribute('data-theme',v);else r.removeAttribute('data-theme');$('#themeSel').value=v==='dark'||v==='light'?v:'system'}
+$('#themeSel').onchange=e=>{applyTheme(e.target.value);try{localStorage.setItem(THEME_KEY,e.target.value)}catch(_){}};
+addEventListener('storage',e=>{if(e.key===THEME_KEY)applyTheme(e.newValue||'system')});
+{let v='system';try{v=localStorage.getItem(THEME_KEY)||'system'}catch(e){}applyTheme(v)}
 // the graph area changes size when the header or a banner above it grows (hub details arrive after the first draw):
 // tell Cytoscape, or clicks land where nodes used to be
 try{new ResizeObserver(()=>{if(cy)cy.resize()}).observe($('#cy'))}catch(e){}
@@ -18044,12 +18551,18 @@ try{new ResizeObserver(()=>{if(cy)cy.resize()}).observe($('#cy'))}catch(e){}
 const HUB_ST=['patient-zero','compromised','suspicious','contained','cleared'];
 const HUB={on:false,case:null,user:null,binding:null,unbound:false,model:null,ir:{},linked:new Set(),chains:[],steps:[],
   byStep:new Map(),chainNodes:new Map(),colors:{},intel:new Map(),busy:new Set(),sum:{},pins:{},es:null,poll:null,sel:null,
-  published:null,offline:false,presence:[],timers:{},bk:false};
+  published:null,offline:false,presence:[],timers:{},bk:false,reloading:false,pinAsked:new Set()};
 const CH={sel:'',only:false,draw:false,active:'',src:null,tl:null,play:null,step:null,hidden:0,noPins:false};
 let prefTab='det',cyReady=false,MD=null,SCO=null;
-const VISC={full:'#2e9e5b',part:'#d99a00',blind:'#e8251a',na:'#8a949c',none:'#56616b'};
+/* visibility: a solid colour under white text (the same in both themes), always with its word or its mark */
+const VISK={full:'okS',part:'warnS',blind:'badS',na:'naS',none:'noneS'},VISV={full:'--ok-s',part:'--warn-s',blind:'--bad-s',na:'--na-s',none:'--none-s'};
+const visc=st0=>C[VISK[st0]||'naS'];
 const VISL={full:'Visible',part:'Partial',blind:'Blind',na:'No analytic',none:'No technique'};
-const CHC=['#7a3fc4','#c2187a','#00897b','#ef6c00','#3949ab','#6d4c41','#0277bd','#558b2f','#ad1457','#5e35b1'];
+const VISM={full:'✓',part:'~',blind:'✕',na:'–',none:'?'};
+/* chain colours: ten hues, one set per theme so each stays readable on its background */
+const CHC={light:['#7a3fc4','#c2187a','#00796b','#c75300','#3949ab','#6d4c41','#0277bd','#4d7c2a','#ad1457','#5e35b1'],
+  dark:['#b794f6','#ff7ab8','#4dd0c1','#ffa04d','#8c9eff','#c9a48f','#5cc8ff','#a5d66b','#ff8fb0','#b39dff']};
+const isDark=()=>{const m=String(C.bg||'').match(/\d+(\.\d+)?/g);return !!m&&(+m[0]*.299+ +m[1]*.587+ +m[2]*.114)<128};
 const enc=encodeURIComponent;
 const capi=p=>`/api/cases/${enc(HUB.case)}${p}`;
 const tagOf=id=>HUB.on?HUB.ir[id]:ann[id]?.tag;
@@ -18082,7 +18595,7 @@ async function hubBoot(){
   if(!h||h.hub!==true)return false;
   HUB.on=true;prefTab='intel';document.body.classList.add('hub');
   HUB.case=new URLSearchParams(location.search).get('case')||null;
-  $('#annN').textContent='';emptyMsg('<h2>Connecting to the hub…</h2>');
+  $('#annN').textContent='';$('#annBox').hidden=true;emptyMsg('<h2>Connecting to the hub…</h2>');
   if(cy)cy.style(styles(C));
   if(!h.user){showLogin();return true}
   HUB.user=h.user;hubStart();return true;
@@ -18122,7 +18635,7 @@ async function openCase(id){
   try{j=await r.json()}catch(e){}
   if(!r.ok){emptyMsg(`<h2>${esc(id)}: no asset map</h2><p class="mut" style="margin:0 0 12px">${esc((j&&j.detail)||('HTTP '+r.status))}</p><button data-h="pick">Open another case</button>`);return}
   HUB.published={at:r.headers.get('X-Parry-Published-At'),by:r.headers.get('X-Parry-Published-By')};
-  HUB.intel.clear();HUB.sum={};VCTX.clear();HUB.sel=null;HUB.bk=false;HUB.fitChains=true;HUB.loading=true;CH.step=null;CH.src=null;CH.tl=null;tlStop();
+  HUB.intel.clear();HUB.sum={};VCTX.clear();HUB.sel=null;HUB.bk=false;HUB.fitChains=true;HUB.loading=true;HUB.reloading=false;HUB.pinAsked.clear();CH.sel='';CH.step=null;CH.src=null;CH.tl=null;tlStop();
   $('#hubmsg').hidden=true;$('#intel').innerHTML='<p class="mut">Click a host or IP to see what OpenCTI holds on it.</p>';
   await loadPins();
   const nid=new URLSearchParams(location.search).get('node');if(nid)pendingFocus=nid;
@@ -18137,6 +18650,22 @@ async function hubLoaded(){
   HUB.fitChains=false;HUB.loading=false;
   hubStream();clearInterval(HUB.poll);HUB.poll=setInterval(()=>hubPoll(false),60000);
 }
+async function hubReloadMap(){
+  if(!HUB.case||!D)return;
+  let r,j=null;
+  try{r=await fetch(capi('/assetmap'),{credentials:'same-origin',cache:'no-store'});j=await r.json()}catch(e){return}
+  if(r.status===401){showLogin();return}
+  if(!r.ok||!j)return;
+  VCTX.clear();for(const s of HUB.steps)delete s._v;HUB.intel.clear();
+  HUB.reloading=true;keepView=true;load(j,false);
+  if(HUB.binding){await Promise.all([loadChains(true),loadStatuses(false)])}
+  if(HUB.sel&&N.has(HUB.sel)){$('#det').innerHTML=detailHTML(N.get(HUB.sel));paintIntel(HUB.sel);ensureIntel(HUB.sel)}
+}
+async function hubManualSave(req,node){
+  const r=node?await api('PUT',capi(`/manual-nodes/${enc(node.id)}`),req):await api('POST',capi('/manual-nodes'),req);
+  await hubReloadMap();return r.node;
+}
+async function hubManualRemove(node){await api('DELETE',capi(`/manual-nodes/${enc(node.id)}`));if(HUB.sel===node.id)HUB.sel=null;await hubReloadMap()}
 function paintHub(){
   if(!HUB.on)return;
   const b=HUB.binding,p=HUB.published||{},parts=[];
@@ -18161,6 +18690,7 @@ function hubStream(){
   on('presence',m=>setPresence(m.users));
   for(const t of ['step.created','step.updated','step.deleted'])on(t,m=>{evtNote(m);soon('chains',()=>loadChains(false))});
   for(const t of ['host.linked','host.status'])on(t,m=>{evtNote(m);soon('stat',()=>loadStatuses(false));if(m.node&&m.node===HUB.sel)soon('intel',()=>loadIntel(HUB.sel,false))});
+  for(const t of ['manual.created','manual.updated','manual.deleted'])on(t,m=>{evtNote(m);if(m.by!==(HUB.user&&HUB.user.name))soon('map',()=>hubReloadMap(),400)});
   for(const t of ['note.created','note.attached'])on(t,m=>{evtNote(m);if([...(m.nodes||[]),m.node].includes(HUB.sel))soon('intel',()=>loadIntel(HUB.sel,false))});
   on('snapshot.published',m=>{const b=$('#hubmsg');b.hidden=false;
     b.innerHTML=`<span>${esc(m.by||'A teammate')} published a new asset map${m.publishedAt?' at '+esc(dt(m.publishedAt)):''}.</span><button data-h="reload">Load it</button><button data-h="hidemsg">Later</button>`});
@@ -18171,7 +18701,8 @@ function evtNote(m){
   const nm=id=>nameOf(N.get(id))||id||'a host';
   const t={'step.created':`added a step to ${m.chain||'a chain'}`,'step.updated':`edited a step of ${m.chain||'a chain'}`,'step.deleted':'deleted a chain step',
     'host.linked':`linked ${nm(m.node)} to OpenCTI`,'host.status':`set ${nm(m.node)} to ${m.status||'no status'}`,
-    'note.created':'added an opnote','note.attached':`attached a note to ${nm(m.node)}`}[m.type];
+    'note.created':'added an opnote','note.attached':`attached a note to ${nm(m.node)}`,
+    'manual.created':`added ${m.label||'a host'} to the map`,'manual.updated':`edited ${m.label||'a manual host'}`,'manual.deleted':`removed ${m.label||'a manual host'} from the map`}[m.type];
   if(t)toast(`${m.by} ${t}`,3000);
 }
 async function hubPoll(manual){
@@ -18190,12 +18721,16 @@ async function loadStatuses(refresh){
   paintRings();paintHub();if(/\bir:/i.test(st.q))applyFilter();
 }
 function paintRings(){if(!cy)return;cy.batch(()=>cy.nodes().forEach(e=>{if(e.hasClass('ext')||e.isParent())return;const t=tagOf(e.data('rid'));
-  if(t&&TAGS[t]){e.data('tag',t);e.data('tagc',TAGS[t][1])}else if(e.data('tag'))e.removeData('tag tagc')}))}
+  if(t&&TAGS[t]){if(e.data('tag')!==t)e.data('tag',t)}else if(e.data('tag'))e.removeData('tag')}));legend()}
 
 /* ---------- Intel tab ---------- */
 function ensureIntel(id){const j=HUB.intel.get(id);if(!j||Date.now()-j._at>60000)loadIntel(id,false)}
+const SECK='parry.map.intel.open';
+const secOpen=()=>{try{return new Set(JSON.parse(localStorage.getItem(SECK)||'[]'))}catch(e){return new Set()}};
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.is[data-sec]'))return;const o=secOpen();if(d.open)o.add(d.dataset.sec);else o.delete(d.dataset.sec);
+  try{localStorage.setItem(SECK,JSON.stringify([...o]))}catch(_){}},true);
 async function loadIntel(id,refresh){
-  const n=N.get(id);if(!HUB.binding||!n||(n.type!=='host'&&n.type!=='ip'))return;
+  const n=N.get(id);if(!HUB.binding||!n||(n.type!=='host'&&n.type!=='ip'&&n.type!=='external'))return;
   if(HUB.busy.has(id)&&!refresh)return;
   HUB.busy.add(id);if(HUB.sel===id)paintIntel(id);
   let j;
@@ -18203,7 +18738,7 @@ async function loadIntel(id,refresh){
   catch(e){if(e.status===401){HUB.busy.delete(id);return}j={node:id,status:'error',detail:e.message,code:e.body&&e.body.code}}
   HUB.busy.delete(id);j._at=Date.now();HUB.intel.set(id,j);
   if(j.status==='offline'&&!HUB.offline){HUB.offline=true;paintHub()}else if(HUB.offline&&j.status!=='offline'&&j.status!=='error'){HUB.offline=false;paintHub()}
-  if(j.status==='linked'){HUB.linked.add(id);const v=(j.intel||{}).irStatus||undefined;if(HUB.ir[id]!==v){if(v)HUB.ir[id]=v;else delete HUB.ir[id];paintRings()}}
+  if(j.status==='linked'&&!j.external){HUB.linked.add(id);const v=(j.intel||{}).irStatus||undefined;if(HUB.ir[id]!==v){if(v)HUB.ir[id]=v;else delete HUB.ir[id];paintRings()}}
   if(HUB.sel===id)paintIntel(id);
 }
 function intelChip(s){return s==='linked'?'<span class="ichip ok">Linked</span>':s==='possible'?'<span class="ichip maybe">Possible matches</span>':
@@ -18213,16 +18748,23 @@ function paintIntel(id){
   const drawing=CH.draw?`<p class="note">Drawing chain <b>${esc(CH.active||'(unnamed)')}</b>: click the source host, then the target host. Esc stops.</p>`:'';
   if(!n){p.innerHTML=drawing+(String(id||'').startsWith('ext:')?extHTML(id):'<p class="mut">Click a host or IP to see what OpenCTI holds on it.</p>');return}
   let h=drawing+`<h2>${esc(nameOf(n))}</h2><div class="sub">${esc(n.type)} · <code>${esc(n.id)}</code></div>`;
-  if(n.type!=='host'&&n.type!=='ip'){p.innerHTML=h+'<p class="mut">Only hosts and IPs link to OpenCTI. Click one on the map.</p>';return}
+  if(n.type!=='host'&&n.type!=='ip'&&n.type!=='external'){p.innerHTML=h+'<p class="mut">Only hosts and IPs link to OpenCTI. Click one on the map.</p>';return}
   if(!HUB.binding){p.innerHTML=h+`<p class="note">${HUB.unbound?'This case is not bound to an OpenCTI case yet. In PARRYMATRIX open Case details, set the OpenCTI case, save, then Publish to map again.':'The OpenCTI binding could not be read from the hub.'}</p>`;return}
   const j=HUB.intel.get(id),busy=HUB.busy.has(id);
   if(!j){p.innerHTML=h+'<p class="mut">Loading from OpenCTI…</p>';return}
   h+=`<div class="ihead">${intelChip(j.status)}${busy?'<span class="mut">refreshing…</span>':''}<button class="lnk" data-h="irefresh" data-id="${esc(id)}">Refresh</button></div>`;
   if(j.status==='offline'||j.status==='error'){p.innerHTML=h+`<p class="err">${esc(j.detail||'')}</p><p class="hint">The map still works from the published snapshot. Try Refresh in a moment.</p>`;return}
   const r=j.resolution||{},w=canWrite();
+  if(n.type==='external'){   // attacker infrastructure is an observable in the case: no System, no IR status, no opnotes of its own
+    if(j.status==='linked')h+=`<p class="hint" style="margin:0 0 4px">${esc(r.observable.type)} observable ${olink(r.observable.url,r.observable.value)} · in this case</p>`+intelSections(id,j.intel||{});
+    else h+=`<p class="hint" style="margin:0 0 6px">This address is not in the OpenCTI case yet. Using it in a chain step adds it too.</p>${w?`<div class="btnrow"><button data-h="anchor" data-id="${esc(id)}">Create observable in case</button></div><p class="hint">Creates the ${esc(r.observableType||n.kind)} observable <b>${esc(n.value)}</b> and adds it to the case.</p>`:''}`;
+    p.innerHTML=h;return}
   if(j.status==='linked'){
     const ir=(j.intel||{}).irStatus||'';
-    h+=`<p class="hint" style="margin:0 0 4px">System ${olink(r.system.url,r.system.name)} · ${r.method==='auto'?'matched automatically (the one strong match in the case)':'linked by an analyst'}</p>`;
+    const cn=(j.intel||{}).counts||{},sumTxt=[[cn.opnotes,'opnote'],[cn.unlinked,'unlinked mention'],[cn.chainSteps,'chain step'],[cn.containers,'case or report','cases and reports'],[cn.relationships,'relationship'],[cn.sightings,'sighting'],[cn.indicators,'indicator']]
+      .filter(x=>x[0]>0).map(([k,one,many])=>`${k} ${k===1?one:many||one+'s'}`).join(' · ');
+    h+=`<p class="hint" id="isum" style="margin:0 0 4px">${ir?`<b>${esc(TAGS[ir]?.[0]||ir)}</b> · `:''}${esc(sumTxt||'Nothing recorded on this host yet')}</p>
+<p class="hint" style="margin:0 0 4px">System ${olink(r.system.url,r.system.name)} · ${r.method==='auto'?'matched automatically (the one strong match in the case)':'linked by an analyst'}</p>`;
     h+=`<div class="btnrow">${w?`<select data-hir="${esc(id)}" aria-label="IR status"><option value="">IR status: none</option>${HUB_ST.map(s=>`<option value="${s}"${s===ir?' selected':''}>${esc(TAGS[s][0])}</option>`).join('')}</select><button data-h="note" data-id="${esc(id)}">New opnote</button>`:ir?`<span class="chip">IR status: ${esc(TAGS[ir]?.[0]||ir)}</span>`:''}${HUB.model&&HUB.model.available?`<button data-h="sum" data-id="${esc(id)}"${HUB.sum[id]&&HUB.sum[id].busy?' disabled':''}>Summarize host</button>`:''}</div>`;
     if(!w)h+='<p class="hint">Read-only OpenCTI account: you can look, not change.</p>';
     h+=sumHTML(id)+intelSections(id,j.intel||{});
@@ -18236,18 +18778,20 @@ function paintIntel(id){
   }
   p.innerHTML=h;
 }
-function sec(title,items,render,open){
-  return `<details class="is"${open&&items.length?' open':''}><summary>${esc(title)}<span class="n">${items.length}</span></summary>${items.length?items.map(render).join(''):'<p class="hint">None.</p>'}</details>`}
+function sec(key,title,items,render){
+  // empty sections are left out; the rest start closed unless this analyst opened that kind of section before
+  if(!items.length)return '';
+  return `<details class="is" data-sec="${key}"${secOpen().has(key)?' open':''}><summary>${esc(title)}<span class="n">${items.length}</span></summary>${items.map(render).join('')}</details>`}
 function intelSections(id,i){
   const w=canWrite(),hid=i.hidden||{};
   const by=(a,t)=>esc([a||'unknown',dt(t)].filter(Boolean).join(' · '));
-  let h=sec('Cases and reports',i.containers||[],c=>`<div class="it"><div class="t">${esc(c.name||c.id)}${c.isBoundCase?' <span class="chip">this case</span>':''}</div><div class="m">${esc(c.type)} · ${by(c.author,c.created)}</div>${olink(c.url)}</div>`,(i.containers||[]).length<=5);
-  h+=sec('Opnotes',i.opnotes||[],n=>`<div class="it"><details><summary><div class="t">${esc(n.abstract||firstLine(n.content))}${n.modelAssisted?' <span class="chip">model-assisted</span>':''}</div><div class="m">${by(n.author,n.created)} · show note</div></summary><div class="md">${md(n.content)}</div>${olink(n.url)}</details></div>`,true);
-  h+=sec('Unlinked mentions',i.unlinked||[],n=>`<div class="it"><div class="t">${esc(n.abstract||firstLine(n.content))}</div><div class="m">${by(n.author,n.created)} · mentions ${esc((n.matched||[]).join(', '))}</div>${n.snippet?`<span class="snip">${esc(n.snippet)}</span>`:''}<div class="btnrow">${w?`<button data-h="attach" data-id="${esc(id)}" data-note="${esc(n.id)}">Attach host</button>`:''}${olink(n.url)}</div></div>`,true);
-  h+=sec('Chain steps',i.chainSteps||[],s0=>{const s=HUB.byStep.get(s0.id)||s0,v=stepVis(s);return `<div class="it"><div class="t"><span class="sw2" style="background:${esc(HUB.colors[s.chain]||'#888')}"></span>${esc(s.chain)} #${esc(s.n)} · ${esc(epNm(s.source))} → ${esc(epNm(s.target))}</div><div class="m">${esc(s.technique||'no technique')} ${esc(ttpName(s.technique))} · ${esc(tshort(s.startTime))} UTC ${visBadge(v)}</div><div class="btnrow"><button data-h="showstep" data-sid="${esc(s.id)}">Show on map</button>${olink(s.url)}</div></div>`},true);
-  h+=sec('Relationships',i.relationships||[],r=>`<div class="it"><div class="t">${r.direction==='out'?'→':'←'} ${esc(r.type)} ${esc(r.other&&r.other.name)} <span class="chip">${esc(r.other&&r.other.type)}</span></div><div class="m">${r.via==='observable'?'via its observable · ':''}${by(r.author,r.startTime)}</div>${r.description?`<span class="snip">${esc(r.description)}</span>`:''}${olink(r.url)}</div>`,false);
-  h+=sec('Sightings',i.sightings||[],s=>`<div class="it"><div class="t">${esc(s.observable)} seen in ${esc(s.where||'?')}${s.negative?' <span class="chip">negative</span>':''}${s.shared?' <span class="chip" title="An IP or hostname can belong to unrelated networks: check the source">shared observable</span>':''}</div><div class="m">${esc(s.count??'?')}× · ${esc(dt(s.firstSeen))} → ${esc(dt(s.lastSeen))} · ${esc(s.source||'')}</div>${olink(s.url)}</div>`,false);
-  h+=sec('Indicators',i.indicators||[],x=>`<div class="it"><div class="t">${esc(x.name)}${x.revoked?' <span class="chip">revoked</span>':''}</div><div class="m">score ${esc(x.score??'—')} · on ${esc(x.observable||'')}${x.validUntil?' · valid until '+esc(dt(x.validUntil)):''}</div>${x.pattern?`<code class="snip">${esc(x.pattern)}</code>`:''}${olink(x.url)}</div>`,false);
+  let h=sec('containers','Cases and reports',i.containers||[],c=>`<div class="it"><div class="t">${esc(c.name||c.id)}${c.isBoundCase?' <span class="chip">this case</span>':''}</div><div class="m">${esc(c.type)} · ${by(c.author,c.created)}</div>${olink(c.url)}</div>`);
+  h+=sec('opnotes','Opnotes',i.opnotes||[],n=>`<div class="it"><details><summary><div class="t">${esc(n.abstract||firstLine(n.content))}${n.modelAssisted?' <span class="chip">model-assisted</span>':''}</div><div class="m">${by(n.author,n.created)} · show note</div></summary><div class="md">${md(n.content)}</div>${olink(n.url)}</details></div>`);
+  h+=sec('unlinked','Unlinked mentions',i.unlinked||[],n=>`<div class="it"><div class="t">${esc(n.abstract||firstLine(n.content))}</div><div class="m">${by(n.author,n.created)} · mentions ${esc((n.matched||[]).join(', '))}</div>${n.snippet?`<span class="snip">${esc(n.snippet)}</span>`:''}<div class="btnrow">${w?`<button data-h="attach" data-id="${esc(id)}" data-note="${esc(n.id)}">Attach host</button>`:''}${olink(n.url)}</div></div>`);
+  h+=sec('steps','Chain steps',i.chainSteps||[],s0=>{const s=HUB.byStep.get(s0.id)||s0,v=stepVis(s);return `<div class="it"><div class="t"><span class="sw2" style="background:${esc(HUB.colors[s.chain]||'#888')}"></span>${esc(s.chain)} #${esc(s.n)} · ${esc(epNm(s.source))} → ${esc(epNm(s.target))}</div><div class="m">${esc(s.technique||'no technique')} ${esc(ttpName(s.technique))} · ${esc(tshort(s.startTime))} UTC ${visBadge(v)}</div><div class="btnrow"><button data-h="showstep" data-sid="${esc(s.id)}">Show on map</button>${olink(s.url)}</div></div>`});
+  h+=sec('rels','Relationships',i.relationships||[],r=>`<div class="it"><div class="t">${r.direction==='out'?'→':'←'} ${esc(r.type)} ${esc(r.other&&r.other.name)} <span class="chip">${esc(r.other&&r.other.type)}</span></div><div class="m">${r.via==='observable'?'via its observable · ':''}${by(r.author,r.startTime)}</div>${r.description?`<span class="snip">${esc(r.description)}</span>`:''}${olink(r.url)}</div>`);
+  h+=sec('sightings','Sightings',i.sightings||[],s=>`<div class="it"><div class="t">${esc(s.observable)} seen in ${esc(s.where||'?')}${s.negative?' <span class="chip">negative</span>':''}${s.shared?' <span class="chip" title="An IP or hostname can belong to unrelated networks: check the source">shared observable</span>':''}</div><div class="m">${esc(s.count??'?')}× · ${esc(dt(s.firstSeen))} → ${esc(dt(s.lastSeen))} · ${esc(s.source||'')}</div>${olink(s.url)}</div>`);
+  h+=sec('indicators','Indicators',i.indicators||[],x=>`<div class="it"><div class="t">${esc(x.name)}${x.revoked?' <span class="chip">revoked</span>':''}</div><div class="m">score ${esc(x.score??'—')} · on ${esc(x.observable||'')}${x.validUntil?' · valid until '+esc(dt(x.validUntil)):''}</div>${x.pattern?`<code class="snip">${esc(x.pattern)}</code>`:''}${olink(x.url)}</div>`);
   const hidTxt=[hid.otherCustomer?`${hid.otherCustomer} from another customer`:'',hid.unlabelled?`${hid.unlabelled} without a customer label`:''].filter(Boolean).join(', ');
   if(hidTxt)h+=`<p class="hint">Hidden from this panel: ${esc(hidTxt)}.</p>`;
   return h;
@@ -18262,11 +18806,12 @@ function md(src){
 }
 function hubAnnBlock(n){
   if(n.type!=='host'&&n.type!=='ip')return '';const t=tagOf(n.id);
-  return `<div class="ann"><b style="font-size:13px">IR status and notes</b><p class="hint" style="margin:0">Kept in OpenCTI.${t?` Status: <b>${esc(TAGS[t]?.[0]||t)}</b>.`:''} <button class="lnk" data-h="tab" data-tab="intel">Open the Intel tab</button></p></div>`}
+  return `<div class="ann"><b>IR status and notes</b><p class="hint" style="margin:0">Kept in OpenCTI.${t?` Status: <b>${esc(TAGS[t]?.[0]||t)}</b>.`:''} <button class="lnk" data-h="tab" data-tab="intel">Open the Intel tab</button></p></div>`}
 function extHTML(rid){
   if(rid==='ext:*')return '<h2>External</h2><p class="mut">Stands for attacker infrastructure. While drawing a chain, click it and enter the IP address or domain.</p>';
   const ss=HUB.steps.filter(s=>s.source.nodeId===rid||s.target.nodeId===rid);
-  return `<h2>${esc(rid.slice(4))}</h2><div class="sub">external · attacker infrastructure</div>${rows([['In steps',ss.map(s=>`<button class="lnk" data-h="showstep" data-sid="${esc(s.id)}">${esc(s.chain)} #${esc(s.n)}</button>`).join('')||'none']])}`}
+  return `<h2>${esc(rid.slice(4))}</h2><div class="sub">external · attacker infrastructure</div>${rows([['In steps',ss.map(s=>`<button class="lnk" data-h="showstep" data-sid="${esc(s.id)}">${esc(s.chain)} #${esc(s.n)}</button>`).join('')||'none']])}
+<div class="btnrow"><button data-h="keepext" data-v="${esc(rid.slice(4))}">Keep on the map</button></div><p class="hint">Keeps this address as a node of its own, so it can be picked again for another step.</p>`}
 
 /* ---------- write actions ---------- */
 async function write(btn,id,fn,ok){
@@ -18337,7 +18882,7 @@ function annHosts(){return Object.keys(ann).filter(k=>{const n=N.get(k),a=ann[k]
 function hubAnnCount(){
   const k=annHosts().length;
   $('#annN').textContent=k?`${k} node${k===1?' has':'s have'} annotations in this browser from before the hub. Move them into OpenCTI:`:'IR status and notes are kept in OpenCTI: see the Intel tab.';
-  $('#bAnnImp').hidden=!k||!HUB.binding||!canWrite();
+  $('#bAnnImp').hidden=!k||!HUB.binding||!canWrite();$('#annBox').hidden=!k;
 }
 function importAnn(){
   const ids=annHosts();if(!ids.length||!HUB.binding)return;
@@ -18357,20 +18902,29 @@ async function doImport(ids){
 }
 
 /* ---------- pinned layouts (shared per case and view) ---------- */
-async function loadPins(){
-  HUB.pins={};
-  await Promise.all(['overview','subnets','logflow','keyterrain'].map(async v=>{try{const j=await api('GET',capi('/layout/'+v));if(j&&j.positions&&Object.keys(j.positions).length)HUB.pins[v]=j}catch(e){}}));
+const pinSafe=v=>String(v).replace(/[^A-Za-z0-9._ -]/g,'_').slice(0,70);
+function pinKey(){
+  if(st.view==='overview')return st.cluster&&N.has(st.cluster)?'cluster:'+pinSafe(N.get(st.cluster).label):'overview';
+  if(st.view==='subnet')return st.hq?null:'subnet:'+pinSafe(N.get(st.subnet)?.cidr||'none')+(st.page?' p'+(st.page+1):'');
+  if(st.view==='chain')return 'chain:'+pinSafe(st.chain);
+  return st.view;
 }
-function applyPins(){const L0=HUB.pins[st.view],p=L0&&L0.positions;if(!p||!cy)return 0;let k=0;
-  cy.batch(()=>cy.nodes().forEach(e=>{if(e.isParent())return;const q=p[e.id()];if(q&&isFinite(q.x)&&isFinite(q.y)){e.position({x:q.x,y:q.y});k++}}));return k}
-function paintPinHint(k,ignored){const h=$('#pinHint'),L0=HUB.pins[st.view];
+async function loadPin(k){
+  HUB.pinAsked.add(k);
+  try{const j=await api('GET',capi('/layout/'+enc(k)));if(j&&j.positions&&Object.keys(j.positions).length){HUB.pins[k]=j;return true}}catch(e){}
+  return false;
+}
+async function loadPins(){HUB.pins={};HUB.pinAsked.clear();await Promise.all(['overview','subnets','logflow','keyterrain'].map(loadPin))}
+function applyPins(){const k=pinKey(),L0=k&&HUB.pins[k],p=L0&&L0.positions;if(!p||!cy)return 0;let n=0;
+  cy.batch(()=>cy.nodes().forEach(e=>{if(e.isParent())return;const q=p[e.id()];if(q&&isFinite(q.x)&&isFinite(q.y)){e.position({x:q.x,y:q.y});n++}}));return n}
+function paintPinHint(k,ignored){const h=$('#pinHint'),key=pinKey(),L0=key&&HUB.pins[key];
   if(ignored&&L0){h.hidden=false;h.textContent='Automatic layout (the pinned one is ignored until you drag a node or reload).';return}
   if(k&&L0){h.hidden=false;h.textContent=`Pinned layout${L0.updatedBy?' by '+L0.updatedBy:''}. Drag nodes to change it for everyone; Re-layout ignores it.`}else h.hidden=true}
 let pinT;
 function savePins(){
   if(!HUB.on||!HUB.user||!cy)return;clearTimeout(pinT);
-  pinT=setTimeout(async()=>{const pos={};cy.nodes().forEach(e=>{if(e.isParent()||e.hasClass('extany'))return;const q=e.position();pos[e.id()]={x:Math.round(q.x),y:Math.round(q.y)}});
-    const v=st.view;try{await api('PUT',capi('/layout/'+v),{positions:pos});HUB.pins[v]={positions:pos,updatedBy:HUB.user.name,updatedAt:new Date().toISOString()};paintPinHint(1)}catch(e){}},700);
+  pinT=setTimeout(async()=>{const pos={};if(!cy)return;cy.nodes().forEach(e=>{if(e.isParent()||e.hasClass('extany')||e.hasClass('peer'))return;const q=e.position();pos[e.id()]={x:Math.round(q.x),y:Math.round(q.y)}});
+    const v=pinKey();if(!v)return;try{await api('PUT',capi('/layout/'+enc(v)),{positions:pos});HUB.pins[v]={positions:pos,updatedBy:HUB.user.name,updatedAt:new Date().toISOString()};if(pinKey()===v)paintPinHint(1)}catch(e){}},700);
 }
 
 /* ---------- attack chains: data, colours, visibility ---------- */
@@ -18395,7 +18949,8 @@ async function loadChains(refresh){
 function chainColors(){
   // stable for everyone: a chain's colour depends on its name and the set of chains in the case, not on load order
   const names=[...new Set(HUB.steps.map(s=>s.chain))].sort(),used=new Set(),out={};
-  for(const n of names){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;let i=h%CHC.length,k=0;while(used.has(i)&&k++<CHC.length)i=(i+1)%CHC.length;used.add(i);out[n]=CHC[i]}
+  const P=CHC[isDark()?'dark':'light'];
+  for(const n of names){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;let i=h%P.length,k=0;while(used.has(i)&&k++<P.length)i=(i+1)%P.length;used.add(i);out[n]=P[i]}
   return out;
 }
 const VCTX=new Map();
@@ -18421,7 +18976,8 @@ function visText(v){
   if(ex.status==='blind')return `on ${on}: missing ${ex.missing.map(m=>`${m.dataComponent} (needs ${m.needs.slice(0,3).join(' / ')}${m.needs.length>3?' …':''})`).join('; ')||'its data sources'}`;
   return `no ATT&CK analytic for ${ex.id} on ${nameOf(v.node)}'s platform`;
 }
-const visBadge=v=>`<span class="vb" style="background:${VISC[v.st]||VISC.na}" title="${esc(visText(v))}">${esc(VISL[v.st]||v.st)}</span>`;
+const visBadge=v=>`<span class="vb" style="background:var(${VISV[v.st]||VISV.na})" title="${esc(visText(v))}">${VISM[v.st]||''} ${esc(VISL[v.st]||v.st)}</span>`;
+function hubRestyle(){HUB.colors=chainColors();if(cy&&cyReady)drawChains();paintChains();if(HUB.sel&&N.has(HUB.sel)&&HUB.intel.has(HUB.sel))paintIntel(HUB.sel)}
 
 /* ---------- attack chains: drawing on the graph ---------- */
 function hubStyles(c){if(!HUB.on)return [];return [
@@ -18431,7 +18987,8 @@ function hubStyles(c){if(!HUB.on)return [];return [
     'text-background-shape':'roundrectangle','text-background-padding':4,'text-border-color':'data(ccol)','text-border-width':2,'text-border-opacity':1,
     'text-outline-width':0,'min-zoomed-font-size':0}},
   {selector:'edge.step.agg',style:{width:5}},
-  {selector:'node.ext',style:{shape:'star',width:28,height:28,'background-color':c.ink,label:'data(label)','font-size':10,'font-weight':600}},
+  {selector:'edge.step.loop',style:{'curve-style':'bezier','loop-direction':'-45deg','loop-sweep':'-60deg','control-point-step-size':70}},
+  {selector:'node.ext',style:{shape:'star',width:28,height:28,'background-color':c.ext,label:'data(label)','font-size':10,'font-weight':600}},
   {selector:'node.extany',style:{shape:'round-rectangle',width:30,height:30,'background-color':c.red,'border-width':3,'border-style':'dashed','border-color':c.ink}},
   {selector:'node.src',style:{'underlay-color':c.red,'underlay-padding':12,'underlay-opacity':.55}},
   {selector:'edge.step.stepsel',style:{width:7}},
@@ -18445,44 +19002,61 @@ function hubStyles(c){if(!HUB.on)return [];return [
 function afterLayout(){
   cyReady=true;if(!HUB.on)return;
   const ign=CH.noPins;CH.noPins=false;paintPinHint(ign?0:applyPins(),ign);drawChains();
+  // a pinned layout for a drill-down level is fetched the first time that level is shown
+  const k=pinKey();if(k&&!HUB.pinAsked.has(k)&&HUB.user)loadPin(k).then(ok=>{if(ok&&cy&&cyReady&&pinKey()===k&&!CH.noPins){paintPinHint(applyPins(),false);drawChains();fit()}});
 }
+/* where a step's end is drawn on the level that is showing: the host itself, else its subnet tile, else its cluster tile */
 function rep(id){
   if(!cy||!id)return null;if(cy.getElementById(id).length)return id;
-  if(st.view==='overview'){const s=(inSub.get(id)||[])[0];if(s&&cy.getElementById(s).length)return s}
+  const s=subOf(id);if(s&&cy.getElementById(s).length&&cy.getElementById(s).hasClass('subleaf'))return s;
+  const c=s&&clusterOf.get(s);if(c&&cy.getElementById(c).length)return c;
   return null;
 }
 function drawChains(){
   if(!HUB.on||!cy||!cyReady)return;
-  const old={};cy.nodes('.ext').forEach(e=>{old[e.id()]={...e.position()}});
+  const old={};cy.nodes('.ext, .peer').forEach(e=>{old[e.id()]={...e.position()}});
   let hidden=0;
   cy.batch(()=>{
-    cy.remove('.step, .ext');
-    const exts=new Set();for(const s of HUB.steps)for(const e of [s.source,s.target])if(e.external&&e.nodeId)exts.add(e.nodeId);
-    if(CH.draw)exts.add('ext:*');
-    if(exts.size){
-      const bb=cy.elements().boundingBox(),pins=(HUB.pins[st.view]||{}).positions||{};let i=0;
-      const x0=isFinite(bb.x2)?bb.x2+150:0,y0=isFinite(bb.y1)?bb.y1+30:0;
-      for(const id of [...exts].sort((a,b)=>(a==='ext:*')-(b==='ext:*')||a.localeCompare(b))){
-        const pos=old[id]||pins[id]||{x:x0,y:y0+i*90};i++;
-        cy.add({group:'nodes',data:{id,rid:id,type:'ext',label:id==='ext:*'?'External (attacker infrastructure)':id.slice(4)},classes:'ext'+(id==='ext:*'?' extany':''),position:pos});
-      }
+    cy.remove('.step, .ext, .peer');
+    const steps=st.view==='chain'?HUB.steps.filter(s=>s.chain===st.chain):HUB.steps;
+    const bb=cy.elements().boundingBox(),pk=pinKey(),pins=(pk&&HUB.pins[pk]||{}).positions||{};let slot=0;
+    const x0=isFinite(bb.x2)?bb.x2+170:0,y0=isFinite(bb.y1)?bb.y1+30:0;
+    const place=id=>old[id]||pins[id]||{x:x0,y:y0+(slot++)*96};
+    // external addresses: those the drawn steps use, plus (while drawing) the quick External node and every kept address
+    const exts=new Set();
+    const near=s=>[s.source,s.target].some(e=>!e.external&&rep(e.nodeId));
+    for(const s of steps)for(const e of [s.source,s.target])if(e.external&&e.nodeId&&near(s))exts.add(e.nodeId);
+    if(CH.draw){for(const n of D.nodes)if(n.type==='external')exts.add(n.id);exts.add('ext:*')}
+    for(const id of [...exts].sort((a,b)=>(a==='ext:*')-(b==='ext:*')||a.localeCompare(b))){
+      if(cy.getElementById(id).length)continue;          // a kept address already drawn by this view
+      cy.add({group:'nodes',data:{id,rid:id,type:'ext',label:id==='ext:*'?'External (attacker infrastructure)':id.slice(4)},classes:'ext'+(id==='ext:*'?' extany':''),position:place(id)});
     }
+    // a step that leaves this level ends on a tile for the other host's subnet, so no hop is lost when you drill down
+    const nat=e=>e.external?(cy.getElementById(e.nodeId).length?e.nodeId:null):rep(e.nodeId);
+    const peersOk=st.view==='subnet'||st.view==='chain';
+    const peer=e=>{
+      if(!peersOk||e.external||!e.nodeId||!N.has(e.nodeId))return null;
+      const sid=subOf(e.nodeId);if(!sid)return null;
+      if(!cy.getElementById(sid).length){const el=leafEl(N.get(sid),'peer');el.data.col=lensCol(N.get(sid));el.position=place(sid);el.group='nodes';cy.add(el)}
+      return cy.getElementById(sid).hasClass('subleaf')?sid:null;
+    };
     const agg=new Map(),pc=new Map(),arc=(a,b)=>{const k=a<b?a+'|'+b:b+'|'+a,n=pc.get(k)||0;pc.set(k,n+1);return 40+30*n};
-    for(const s of HUB.steps){
-      const a=s.source.external?s.source.nodeId:rep(s.source.nodeId),b=s.target.external?s.target.nodeId:rep(s.target.nodeId);
-      if(!a||!b||!cy.getElementById(a).length||!cy.getElementById(b).length){hidden++;continue}
+    for(const s of steps){
+      let a2=nat(s.source),b=nat(s.target);
+      if(a2&&!b)b=peer(s.target);else if(b&&!a2)a2=peer(s.source);
+      if(!a2||!b){hidden++;continue}
       const v=stepVis(s);
-      if(a!==(s.source.nodeId)||b!==(s.target.nodeId)){const k=a+'|'+b+'|'+s.chain;let g=agg.get(k);if(!g)agg.set(k,g={a,b,chain:s.chain,steps:[]});g.steps.push(s);continue}
-      cy.add({group:'edges',data:{id:'step:'+s.id,source:a,target:b,type:'step',sids:[s.id],chain:s.chain,ccol:HUB.colors[s.chain]||'#7a3fc4',vcol:VISC[v.st],badge:String(s.n),cpd:arc(a,b)},classes:'step'});
+      if(a2!==s.source.nodeId||b!==s.target.nodeId){const k=a2+'|'+b+'|'+s.chain;let g=agg.get(k);if(!g)agg.set(k,g={a:a2,b,chain:s.chain,steps:[]});g.steps.push(s);continue}
+      cy.add({group:'edges',data:{id:'step:'+s.id,source:a2,target:b,type:'step',sids:[s.id],chain:s.chain,ccol:HUB.colors[s.chain]||C.link,vcol:visc(v.st),badge:`${s.n} ${VISM[v.st]||''}`,cpd:arc(a2,b)},classes:'step'});
     }
     const worst=['blind','part','na','none','full'];
     for(const [k,g] of agg){
       const vs=g.steps.map(s=>stepVis(s).st),w=worst.find(x=>vs.includes(x))||'na';
-      cy.add({group:'edges',data:{id:'step:agg:'+k,source:g.a,target:g.b,type:'step',sids:g.steps.map(s=>s.id),chain:g.chain,ccol:HUB.colors[g.chain]||'#7a3fc4',
-        vcol:VISC[w],badge:g.steps.length===1?String(g.steps[0].n):`${g.steps.length} steps`,cpd:arc(g.a,g.b)},classes:'step agg'});
+      cy.add({group:'edges',data:{id:'step:agg:'+k,source:g.a,target:g.b,type:'step',sids:g.steps.map(s=>s.id),chain:g.chain,ccol:HUB.colors[g.chain]||C.link,
+        vcol:visc(w),badge:(g.steps.length===1?String(g.steps[0].n):`${g.steps.length} steps`)+' '+(VISM[w]||''),cpd:arc(g.a,g.b)},classes:'step agg'+(g.a===g.b?' loop':'')});
     }
   });
-  CH.hidden=hidden;markSrc();chainView();
+  CH.hidden=hidden;markSrc();chainView();applyFilter();
 }
 function tlSteps(){
   const ss=CH.sel?HUB.steps.filter(s=>s.chain===CH.sel):HUB.steps.slice();
@@ -18520,15 +19094,18 @@ function hubBindCy(){
   cy.on('mouseout','edge.step',()=>tip.hidden=true);
   cy.on('tap','edge.step',e=>{if(!CH.draw)selectStep((e.target.data('sids')||[])[0],false)});
 }
+function stepEdge(sid){return cy?cy.edges('.step').filter(x=>(x.data('sids')||[]).includes(sid)):null}
 function selectStep(sid,focus){
   const s=HUB.byStep.get(sid);if(!s)return;
   CH.step=sid;if(CH.sel&&CH.sel!==s.chain)CH.sel='';
+  let e=stepEdge(sid);
+  // not drawn host to host on this level: open the chain's own view, which shows every host it touches
+  if(focus&&cy&&(!e.length||e.hasClass('agg'))&&!(st.view==='chain'&&st.chain===s.chain)){CH.sel=s.chain;openChain(s.chain);e=stepEdge(sid)}
   showTab('chains');chainView();
-  if(focus&&cy){const e=cy.edges('.step').filter(x=>(x.data('sids')||[]).includes(sid));
-    if(e.length)cy.animate({fit:{eles:e.union(e.connectedNodes()),padding:90}},{duration:350});
-    else toast('That step is between hosts not shown in this view: try the Subnets view.',4000)}
+  if(focus&&cy&&e.length)cy.animate({fit:{eles:e.union(e.connectedNodes()),padding:90}},{duration:250});
   const row=$(`#chains tr[data-sid="${CSS.escape(sid)}"]`);if(row)row.scrollIntoView({block:'nearest'});
 }
+const chainOnScreen=name=>{const set=HUB.chainNodes.get(name);return !!cy&&!!set&&[...set].every(id=>cy.getElementById(id).length)};
 function fitChain(){if(!cy)return;const e=cy.edges('.step').filter(x=>x.data('chain')===CH.sel);if(e.length)cy.animate({fit:{eles:e.union(e.connectedNodes()),padding:70}},{duration:300})}
 
 /* ---------- attack chains: Chains tab ---------- */
@@ -18544,10 +19121,10 @@ function paintChains(){
   const w=canWrite(),T=tlSteps(),M=T.length,n=HUB.steps.length;
   let h=`<div class="btnrow"><select id="chSel" aria-label="Chain"><option value="">All chains (${n} step${n===1?'':'s'})</option>${HUB.chains.map(c=>`<option value="${esc(c.chain)}"${c.chain===CH.sel?' selected':''}>${esc(c.chain)} (${c.steps.length})</option>`).join('')}</select>`+
     `<label class="chk"><input type="checkbox" id="chOnly"${CH.only?' checked':''}> Chain only</label></div>`+
-    `<div class="btnrow">${w?`<button data-h="draw" aria-pressed="${CH.draw}">${CH.draw?'Stop drawing':'Draw chain'}</button>`:''}<button data-h="copy"${n?'':' disabled'}>Copy chain</button><button data-h="crefresh">Refresh</button></div>`;
+    (n?`<div class="btnrow"><button data-h="copy">Copy chain as Markdown</button></div>`:'');
   if(M)h+=`<div class="tl"><button data-h="play" aria-label="${CH.play?'Pause':'Replay the steps in time order'}">${CH.play?'❚❚':'▶'}</button><input type="range" id="tlR" min="0" max="${M}" value="${CH.tl==null?M:CH.tl}" aria-label="Timeline"><button data-h="tlreset" title="Show every step">All</button></div><p class="hint" id="tlL" style="margin:0 0 6px">${esc(tlLabel())}</p>`;
-  if(CH.hidden)h+=`<p class="hint">${CH.hidden} step${CH.hidden===1?' is':'s are'} between hosts not drawn in this view${st.view==='subnets'?' (not on this asset map)':': the Subnets view shows every host'}.</p>`;
-  if(!n)h+=`<p class="mut">No attack chains in this case yet.${w?' Click <b>Draw chain</b>, name the chain, then click the source host and the target host of the first hop.':''}</p>`;
+  if(CH.hidden)h+=`<p class="hint">${CH.hidden} step${CH.hidden===1?' is':'s are'} between hosts that are not on this level of the map${st.view==='subnets'?' (not on this asset map)':': pick a chain above to see all of its hosts'}.</p>`;
+  if(!n)h+=`<p class="mut">No attack chains in this case yet.${w?' Click <b>Draw chain</b> at the top, name the chain, then click the source host and the target host of the first hop.':''}</p>`;
   else{
     h+='<div class="gt"><table class="steps"><thead><tr><th class="n">#</th><th>Time (UTC)</th><th>Hop</th><th>Technique</th><th>Visibility</th></tr></thead><tbody>';
     for(const c of HUB.chains){if(CH.sel&&c.chain!==CH.sel)continue;
@@ -18558,7 +19135,10 @@ function paintChains(){
     const s=CH.step&&HUB.byStep.get(CH.step);if(s)h+=stepDetail(s,w);
   }
   p.innerHTML=h;
-  const sel=$('#chSel');if(sel)sel.onchange=e=>{CH.sel=e.target.value;CH.tl=null;tlStop();if(CH.draw&&CH.sel)CH.active=CH.sel;chainView();paintChains();paintDrawBar();if(CH.sel)fitChain()};
+  const sel=$('#chSel');if(sel)sel.onchange=e=>{CH.sel=e.target.value;CH.tl=null;tlStop();if(CH.draw&&CH.sel)CH.active=CH.sel;
+    // selecting a chain drills to the hosts it touches (unless they are all on screen already)
+    if(CH.sel&&!chainOnScreen(CH.sel))openChain(CH.sel);else if(!CH.sel&&st.view==='chain')goView('overview');
+    chainView();paintChains();paintDrawBar();if(CH.sel)fitChain()};
   const o=$('#chOnly');if(o)o.onchange=e=>{CH.only=e.target.checked;chainView()};
   const r=$('#tlR');if(r)r.oninput=e=>{tlStop();CH.tl=+e.target.value;chainView();$('#tlL').textContent=tlLabel()};
 }
@@ -18593,7 +19173,7 @@ function pngChainLines(){
   if(!HUB.steps.length||!cy||!cy.edges('.step').length)return [];
   const out=[];let k=0;
   for(const c of HUB.chains.filter(c=>!CH.sel||c.chain===CH.sel)){
-    out.push([`Attack chain ${c.chain}: ${c.steps.length} step(s)`,HUB.colors[c.chain]||C.ink,'700']);
+    out.push([`Attack chain ${c.chain}: ${c.steps.length} step(s)`,C.ink,'700']);
     for(const s of c.steps){if(k++>=40){out.push(['… more steps: use Copy chain for the full table',C.muted,'400']);return out}
       const v=stepVis(s);out.push([`${s.n}. ${tshort(s.startTime)}  ${epNm(s.source)} → ${epNm(s.target)}  ${s.technique||'—'} ${ttpName(s.technique)}  [${VISL[v.st]}]`.slice(0,220),C.ink,'400'])}
   }
@@ -18630,7 +19210,8 @@ function drawTap(ele){
   if(!CH.active){newChain();return}
   if(ele.hasClass('ext')){if(id==='ext:*')askExternal(v=>drawPick({ext:v}));else drawPick({ext:id.slice(4)});return}
   if(!n)return;
-  if(n.type==='subnet'){toast(st.view==='subnets'?'Click a host or IP inside the subnet, not the subnet.':'Open the subnet (double-click) or switch to Subnets view to pick a host.',4000);return}
+  if(n.type==='external'){drawPick({ext:n.value});return}          // a kept address: a real node, picked like any other
+  if(n.type==='subnet'){toast('Click a host or IP inside the subnet, not the subnet itself.',4000);return}
   if(n.type==='sensor'){toast('A sensor is not a host: pick a host or IP.');return}
   drawPick({node:id});
 }
@@ -18643,8 +19224,10 @@ function drawPick(ep){
 }
 function askExternal(cb){
   const f=document.createElement('div');f.className='form';
-  f.innerHTML='<label>Attacker IP address or domain<input type="text" id="exV" maxlength="253" placeholder="185.220.101.4 or evil.example" spellcheck="false"></label><p class="hint" style="margin:0">Saved in OpenCTI as an IP address or domain observable. Private and internal addresses belong on the map, not here.</p><p class="err" id="exE" hidden></p>';
-  const go=()=>{const v=$('#exV',f).value.trim();if(!/^[^\s/<>"']+$/.test(v)){$('#exE',f).textContent='Enter one IP address or domain.';$('#exE',f).hidden=false;return}closeModal();cb(v)};
+  f.innerHTML='<label>Attacker IP address or domain<input type="text" id="exV" maxlength="253" placeholder="185.220.101.4 or evil.example" spellcheck="false"></label><label class="chk" style="color:var(--ink)"><input type="checkbox" id="exK"> Keep it on the map, to pick it again for other steps</label><p class="hint" style="margin:0">Saved in OpenCTI as an IP address or domain observable. Private and internal addresses belong on the map: use Add host.</p><p class="err" id="exE" role="alert" hidden></p>';
+  const go=async()=>{const v=$('#exV',f).value.trim(),bad=m=>{$('#exE',f).textContent=m;$('#exE',f).hidden=false};if(!/^[^\s/<>"']+$/.test(v))return bad('Enter one IP address or domain.');
+    if($('#exK',f).checked&&!N.has('ext:'+v.toLowerCase())){try{const src=CH.src;await hubManualSave({kind:'external',value:v,note:'Added while drawing chain '+(CH.active||'')});CH.src=src;markSrc()}catch(e){if(e.status!==401)bad(e.message);return}}
+    closeModal();cb(v)};
   $('#exV',f).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   modal('External endpoint',f,[['Use',go,1]]);setTimeout(()=>$('#exV',f).focus(),0);
 }
@@ -18740,7 +19323,8 @@ function hubAct(a,d,el){
     case 'hidemsg':$('#hubmsg').hidden=true;return;
     case 'irefresh':return loadIntel(d.id,true);
     case 'link':return write(el,d.id,()=>api('POST',capi(`/hosts/${enc(d.id)}/link`),{octiId:d.oid}),'Linked to OpenCTI.');
-    case 'anchor':return write(el,d.id,()=>api('POST',capi(`/hosts/${enc(d.id)}/anchor`)),'System created in the OpenCTI case.');
+    case 'anchor':return write(el,d.id,()=>api('POST',capi(`/hosts/${enc(d.id)}/anchor`)),N.get(d.id)&&N.get(d.id).type==='external'?'Observable created in the OpenCTI case.':'System created in the OpenCTI case.');
+    case 'keepext':return manualForm(null,{kind:'external',value:d.v});
     case 'attach':return write(el,d.id,()=>api('POST',capi(`/notes/${enc(d.note)}/refs`),{node:d.id}),'Host attached to the note.');
     case 'note':return noteForm(d.id);
     case 'sum':return summarize(d.id);
@@ -18753,9 +19337,7 @@ function hubAct(a,d,el){
     case 'srow':return selectStep(d.sid,true);
     case 'sedit':{const s=HUB.byStep.get(d.sid);return s&&stepForm({step:s})}
     case 'sdel':return delStep(d.sid);
-    case 'draw':return setDraw(!CH.draw);
     case 'copy':return copyChain();
-    case 'crefresh':return hubPoll(true);
     case 'play':return tlPlay();
     case 'tlreset':tlStop();CH.tl=null;chainView();return paintChains();
   }
@@ -18763,11 +19345,17 @@ function hubAct(a,d,el){
 /* read-only hook for browser automation (tests): where a node or a step edge is on screen, and whether the layout is done */
 window.parryMap=Object.freeze({
   ready:()=>!!cy&&cyReady&&$('#busy').hidden,
+  colors:()=>({bg:C.bg,card:C.card,ink:C.ink,agent:C.agent,dark:C.dark}),
+  nodeColor:id=>{if(!cy)return null;const e=cy.getElementById(id);return e.length?e.style('background-color'):null},
+  view:()=>({view:st.view,cluster:st.cluster,subnet:st.subnet,page:st.page,chain:st.chain,q:st.q,nodes:cy?cy.nodes().length:0,edges:cy?cy.edges().length:0,total:D?D.nodes.length:0}),
+  perf:()=>({...PERF}),
+  drawn:()=>cy?cy.nodes().map(e=>e.id()):[],
+  node:id=>{const n=N.get(id);return n?{id:n.id,type:n.type,label:nameOf(n),manual:!!n.manual,subnet:subOf(id),onWire:n.onWire||[],telemetry:n.telemetry||[]}:null},
   settled:()=>!!cy&&cyReady&&$('#busy').hidden&&(!HUB.on||(HUB.bk&&!HUB.loading)),
   nodePoint:id=>{if(!cy)return null;const e=cy.getElementById(id);if(!e.length||!e.visible())return null;const p=e.renderedPosition(),r=$('#cy').getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y}},
   stepPoint:sid=>{if(!cy)return null;const e=cy.edges('.step').filter(x=>(x.data('sids')||[]).includes(sid));if(!e.length)return null;const p=e[0].renderedMidpoint(),r=$('#cy').getBoundingClientRect();return {x:r.left+p.x,y:r.top+p.y}},
   steps:()=>cy?cy.edges('.step').map(e=>({sids:e.data('sids'),badge:e.data('badge'),vcol:e.data('vcol'),ccol:e.data('ccol'),source:e.data('source'),target:e.data('target')})):[],
-  ring:id=>{if(!cy)return null;const e=cy.getElementById(id);return e.length?e.data('tag')||null:null},
+  ring:id=>{if(!cy)return null;const e=cy.getElementById(id);return e.length?e.data('tag')||null:(HUB.on?HUB.ir[id]:ann[id]?.tag)||null},
   vis:(id,techs)=>{const n=N.get(id);return n?techs.map(t=>visOn(n,t).st):null},
 });
 document.addEventListener('keydown',e=>{

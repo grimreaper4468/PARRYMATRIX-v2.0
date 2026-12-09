@@ -97,7 +97,32 @@ class Page:
         self.wait("n => (document.querySelector('#intel h2')?.textContent||'').includes(n) && "
                   "/Linked|Possible matches|Not in OpenCTI|Error/.test(document.querySelector('#intel .ihead')?.textContent||'') && "
                   "!/refreshing/.test(document.querySelector('#intel .ihead')?.textContent||'')", label)
+        self.open_sections()
         return self.pg.inner_text("#intel")
+
+    def menu(self, selector: str):
+        """Click an item of the header's More menu."""
+        if not self.pg.is_visible(selector):
+            self.pg.click("#more > summary")
+        self.pg.click(selector)
+
+    def open_sections(self, pane: str = "#intel"):
+        """The Intel tab opens as a summary: expand every section (the page remembers which ones were opened)."""
+        for _ in range(12):
+            closed = self.pg.locator(f"{pane} details.is:not([open]) > summary")
+            if not closed.count():
+                return
+            closed.first.click()
+
+    def find(self, text: str, node_id: str | None = None):
+        """Search for a node and pick the result (the first one, or the one for node_id): the map jumps to it."""
+        self.pg.fill("#q", text)
+        self.wait("() => !document.querySelector('#qres').hidden && document.querySelectorAll('#qres [data-pick]').length > 0")
+        if node_id:
+            self.pg.locator(f'#qres [data-pick="{node_id}"]').dispatch_event("mousedown")
+        else:
+            self.pg.press("#q", "Enter")
+        self.wait("() => window.parryMap.ready()")
 
     def steps(self) -> list[dict]:
         return self.js("() => window.parryMap.steps()")
