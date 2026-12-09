@@ -8,12 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f5f7; --panel:#ffffff; --ink:#15181d; --ink2:#4a5260; --ink3:#7b8494; --line:#dfe3ea; --line2:#eef0f4;
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#15181d; --ink2:#4a5260; --ink3:#5c6574; --line:#dfe3ea; --line2:#eef0f4;
   --head:#0f1620; --head2:#1b2533;
   --atk:#c4302b; --atk-bg:#fbeceb;
   --d3:#1f5fbf; --d3-bg:#e8f0fc; --d3-inf:#f3f6fb;
   --en:#6b3fb8; --en-bg:#f1ebfa;
-  --ok:#1e8a4c; --ok-bg:#e3f4ea; --part:#b7791f; --part-bg:#fdf3e1; --bad:#c4302b; --bad-bg:#fbe9e8; --na:#8a93a3; --na-bg:#eef0f3;
+  --ok:#17713d; --ok-bg:#e3f4ea; --part:#8a5a0c; --part-bg:#fdf3e1; --bad:#b82a25; --bad-bg:#fbe9e8; --na:#5c6574; --na-bg:#eef0f3;
   --r:8px; --mono:'IBM Plex Mono',ui-monospace,monospace; --sans:'IBM Plex Sans',system-ui,sans-serif;
   --fs:14px;
   /* v6: every surface, state and accent is a token so the dark theme can redefine them. Layout: fixed header, input sidebar, one view per tab. */
@@ -23,10 +23,11 @@
   --d3-inf-ink:#5d7aa6; --d3-inf-line:#c3d3ea; --d3-solid:#1f5fbf;
   --en-solid:#6b3fb8; --en-tint:#f7f4fc; --en-line:#e3d9f3; --en-line2:#9b7fd0; --en-ink:#4a3570;
   --ok-line:#a8dbbd; --part-ink:#8a5a0c; --rec-line:#e7b55c; --bad-line:#efc2bf; --bad-solid:#c4302b;
-  --c-full-bg:#cfeedd; --c-full-ink:#135c33; --c-part-bg:#fbe6bf; --c-part-ink:#7a4f0f; --c-blind-bg:#f7d3d0; --c-blind-ink:#8c1f1b; --c-na-bg:#eceef2; --c-na-ink:#6b7383;
+  --c-full-bg:#cfeedd; --c-full-ink:#135c33; --c-part-bg:#fbe6bf; --c-part-ink:#7a4f0f; --c-blind-bg:#f7d3d0; --c-blind-ink:#8c1f1b; --c-na-bg:#eceef2; --c-na-ink:#596170;
   --note-bg:#fbfaf6; --note-line:#ece6d3;
   --cf1-bg:#1c2633; --cf1-ink:#ffffff; --cf2-bg:#47566b; --cf2-ink:#ffffff; --cf3-bg:#e3e7ed; --cf3-ink:#3d4655;
   --scrim:rgba(10,15,25,.45); --shadow:0 8px 24px rgba(0,0,0,.12);
+  --bar-part:#e7b55c; --bar-blind:#e58a83; --bar-na:#c9ced7; --hv:#b07a0c; --hv-line:#d39a1c;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -331,7 +332,8 @@ details.pmore>summary{display:block;text-align:center;margin-bottom:5px;padding:
   --c-full-bg:#174a30; --c-full-ink:#c9f2d9; --c-part-bg:#5a4010; --c-part-ink:#ffe2a8; --c-blind-bg:#5c211e; --c-blind-ink:#ffd3cf; --c-na-bg:#242b35; --c-na-ink:#9aa4b3;
   --note-bg:#1d1b14; --note-line:#3b3524;
   --cf1-bg:#e6ebf2; --cf1-ink:#0f1620; --cf2-bg:#5d6e86; --cf2-ink:#ffffff; --cf3-bg:#2b333e; --cf3-ink:#c3ccd8;
-  --scrim:rgba(0,0,0,.6); --shadow:0 8px 24px rgba(0,0,0,.5);}
+  --scrim:rgba(0,0,0,.6); --shadow:0 8px 24px rgba(0,0,0,.5);
+  --bar-part:#d9a441; --bar-blind:#d9675f; --bar-na:#4a5567; --hv:#f0c05a; --hv-line:#d39a1c;}
 }
 :root[data-theme="dark"]{color-scheme:dark;
   --bg:#0d1116; --panel:#161b22; --ink:#e6eaf0; --ink2:#b6bfcc; --ink3:#8a94a5; --line:#2b333e; --line2:#20272f;
@@ -347,7 +349,8 @@ details.pmore>summary{display:block;text-align:center;margin-bottom:5px;padding:
   --c-full-bg:#174a30; --c-full-ink:#c9f2d9; --c-part-bg:#5a4010; --c-part-ink:#ffe2a8; --c-blind-bg:#5c211e; --c-blind-ink:#ffd3cf; --c-na-bg:#242b35; --c-na-ink:#9aa4b3;
   --note-bg:#1d1b14; --note-line:#3b3524;
   --cf1-bg:#e6ebf2; --cf1-ink:#0f1620; --cf2-bg:#5d6e86; --cf2-ink:#ffffff; --cf3-bg:#2b333e; --cf3-ink:#c3ccd8;
-  --scrim:rgba(0,0,0,.6); --shadow:0 8px 24px rgba(0,0,0,.5);}
+  --scrim:rgba(0,0,0,.6); --shadow:0 8px 24px rgba(0,0,0,.5);
+  --bar-part:#d9a441; --bar-blind:#d9675f; --bar-na:#4a5567; --hv:#f0c05a; --hv-line:#d39a1c;}
 html{color-scheme:light}
 body{background:var(--bg);color:var(--ink)}
 :focus-visible{outline:2px solid var(--d3);outline-offset:2px}
@@ -476,6 +479,14 @@ table.astab td{font-size:12px}
 tr.ktrow td{background:color-mix(in srgb,#d39a1c 7%,transparent)}
 .ktcard{border-color:#e7c46a}
 .ktcard td.mono{white-space:nowrap}
+/* ---- v2: one palette for both themes, a primary header action, colour always paired with a mark ---- */
+.hbtn.pri{background:var(--hdr-ink);color:var(--hdr);border-color:var(--hdr-ink);font-weight:600}
+.hbtn.pri:hover{background:#fff;border-color:#fff}
+.hvstar.on,.hvstar:hover{color:var(--hv-line)}
+.btn.hvon{border-color:var(--hv-line);color:var(--hv)}
+.cell .i{opacity:1}
+.cell.full .i::before{content:"\25CF\00A0"}.cell.part .i::before{content:"\25D0\00A0"}.cell.blind .i::before{content:"\25CB\00A0"}.cell.na .i::before{content:"\2013\00A0"}
+.legend .mk{font-family:var(--mono);font-size:11px;width:auto;height:auto;border-radius:3px;padding:0 4px;line-height:1.5}
 input.ktlab{width:100%;min-width:120px;border:1px solid var(--line);border-radius:5px;padding:3px 6px;font-size:12px;background:var(--field);color:var(--ink)}
 </style>
 </head>
@@ -519,18 +530,18 @@ input.ktlab{width:100%;min-width:120px;border:1px solid var(--line);border-radiu
   </div>
   <div class="sec">
     <h2>1 · Adversary TTPs <span class="n" id="selN">0</span></h2>
-    <textarea class="paste" id="paste" placeholder="Paste text containing technique IDs — report, alert JSON, a list.&#10;ATT&amp;CK (T1003.001) and ATLAS (AML.T0051) are both recognised."></textarea>
+    <textarea class="paste" id="paste" aria-label="Paste text containing technique IDs" placeholder="Paste text containing technique IDs — report, alert JSON, a list.&#10;ATT&amp;CK (T1003.001) and ATLAS (AML.T0051) are both recognised."></textarea>
     <div class="row" style="margin-top:6px">
       <button class="btn pri" id="addPaste">Add IDs</button>
       <button class="btn" id="replPaste">Replace</button>
       <label class="btn" style="margin:0">Import Navigator layer<input type="file" id="layerFile" accept=".json,application/json" hidden></label>
     </div>
     <div class="search" style="margin-top:8px">
-      <input id="tsearch" placeholder="Search technique by name or ID…" autocomplete="off">
+      <input id="tsearch" aria-label="Search techniques" placeholder="Search technique by name or ID…" autocomplete="off">
       <div class="sugg" id="tsugg"></div>
     </div>
     <div class="search" style="margin-top:6px">
-      <input id="gsearch" placeholder="Load a threat group or campaign (e.g. APT29, Scattered Spider)…" autocomplete="off">
+      <input id="gsearch" aria-label="Load a threat group or campaign" placeholder="Load a threat group or campaign (e.g. APT29, Scattered Spider)…" autocomplete="off">
       <div class="sugg" id="gsugg"></div>
     </div>
     <div class="chips" id="chips"></div>
@@ -545,7 +556,7 @@ input.ktlab{width:100%;min-width:120px;border:1px solid var(--line);border-radiu
     <p class="hint">ATT&amp;CK v20 analytics cite native log channels. If your EDR records process, file, registry and network events, turn this on so those analytics count as visible.</p>
     <details class="adv"><summary>Advanced: pick exact raw log sources</summary>
       <p class="hint">Raw source names exactly as ATT&amp;CK analytics cite them. Picking any here switches matching to raw mode (categories above are ignored).</p>
-      <div class="rawlist"><input class="f" id="rawf" placeholder="Filter…"><div id="raws"></div></div>
+      <div class="rawlist"><input class="f" id="rawf" aria-label="Filter raw log sources" placeholder="Filter…"><div id="raws"></div></div>
       <button class="btn sm" id="rawClear" style="margin-top:6px">Clear raw selection</button>
     </details>
   </div>
@@ -1113,7 +1124,7 @@ function kpis(ids){
   return `<div class="kpis">
    <div class="kpi"><div class="l">Adversary TTPs</div><div class="v">${ids.length}</div></div>
    <div class="kpi"><div class="l">Visible with your SIEM</div><div class="v">${c.full}<small>${pct('full')}%</small></div>
-     <div class="bar"><i style="width:${pct('full')}%;background:var(--ok)"></i><i style="width:${pct('part')}%;background:#e7b55c"></i><i style="width:${pct('blind')}%;background:#e58a83"></i><i style="width:${pct('na')}%;background:#c9ced7"></i></div></div>
+     <div class="bar"><i style="width:${pct('full')}%;background:var(--ok)"></i><i style="width:${pct('part')}%;background:var(--bar-part)"></i><i style="width:${pct('blind')}%;background:var(--bar-blind)"></i><i style="width:${pct('na')}%;background:var(--bar-na)"></i></div></div>
    <div class="kpi"><div class="l">Partial / Blind</div><div class="v">${c.part} / ${c.blind}<small>${c.na?c.na+' no analytic':''}</small></div></div>
    <div class="kpi"><div class="l">TTPs with a control in place</div><div class="v" style="color:var(--ok)">${inPl}<small>${Math.round(100*inPl/n)}%</small></div></div>
    ${hvOf().length?(()=>{const h=hvCounts();return `<div class="kpi hvk"><div class="l">★ High-value TTPs visible</div><div class="v">${h.c.full}<small>of ${h.ids.length}</small></div><div class="d">${h.c.part} partial · ${h.c.blind} blind</div></div>`;})():''}
@@ -1179,7 +1190,7 @@ function viewCov(){
   const gaps=ids.length?gapAnalysis(ids).slice(0,9):[];
   return `<div class="kpis">
     <div class="kpi"><div class="l">Data sources selected</div><div class="v">${rawMode?S.raws.length+'<small>raw</small>':S.cats.length+`<small>of ${CATS.length}</small>`}</div></div>
-    <div class="kpi"><div class="l">ATT&amp;CK techniques visible</div><div class="v">${c.full}<small>${pct('full')}% of ${all.length}</small></div><div class="bar"><i style="width:${pct('full')}%;background:var(--ok)"></i><i style="width:${pct('part')}%;background:#e7b55c"></i><i style="width:${pct('blind')}%;background:#e58a83"></i><i style="width:${pct('na')}%;background:#c9ced7"></i></div></div>
+    <div class="kpi"><div class="l">ATT&amp;CK techniques visible</div><div class="v">${c.full}<small>${pct('full')}% of ${all.length}</small></div><div class="bar"><i style="width:${pct('full')}%;background:var(--ok)"></i><i style="width:${pct('part')}%;background:var(--bar-part)"></i><i style="width:${pct('blind')}%;background:var(--bar-blind)"></i><i style="width:${pct('na')}%;background:var(--bar-na)"></i></div></div>
     <div class="kpi"><div class="l">Partial</div><div class="v" style="color:var(--part)">${c.part}</div></div>
     <div class="kpi"><div class="l">Blind</div><div class="v" style="color:var(--bad)">${c.blind}</div></div>
     ${hvOf().length?(()=>{const h=hvCounts();return `<div class="kpi hvk"><div class="l">★ High-value TTPs visible</div><div class="v">${h.c.full}<small>of ${h.ids.length}</small></div><div class="d">${h.c.part} partial · ${h.c.blind} blind</div></div>`;})():''}
@@ -1187,7 +1198,7 @@ function viewCov(){
   </div>
   ${ids.length?`<div class="card"><div class="hd"><h3>Biggest visibility wins for this intrusion</h3><span class="sub">Data sources you don't have yet, ranked by how many of the selected TTPs they'd make fully visible.${S.plats.length?'':' Tip: set Environment platforms so it only suggests sources for platforms you run.'}</span></div><div class="bd">${gaps.length?`<div class="gaps">${gaps.map(g=>`<div class="gap"><div class="num">+${g.n}</div><div><div class="t">${esc(g.c.n)}</div><div class="s">${esc(g.c.g)}</div></div><button class="btn sm" data-addcat="${g.c.k}">Add</button></div>`).join('')}</div>`:`<p class="cnt">${rawMode?'Gap ranking works with category mode (clear the raw selection).':'No single additional source improves coverage of the selected TTPs.'}</p>`}</div></div>`:''}
   <div class="card"><div class="hd"><h3>Enterprise ATT&amp;CK coverage with your data sources</h3>
-   <div class="legend"><span><b style="background:var(--c-full-bg)"></b>Visible</span><span><b style="background:var(--c-part-bg)"></b>Partial</span><span><b style="background:var(--c-blind-bg)"></b>Blind</span><span><b style="background:var(--c-na-bg)"></b>No ATT&amp;CK analytic</span><span><b style="background:var(--panel);outline:2px solid var(--head)"></b>Your TTPs</span></div>
+   <div class="legend"><span><b class="mk" style="background:var(--c-full-bg);color:var(--c-full-ink)">●</b>Visible</span><span><b class="mk" style="background:var(--c-part-bg);color:var(--c-part-ink)">◐</b>Partial</span><span><b class="mk" style="background:var(--c-blind-bg);color:var(--c-blind-ink)">○</b>Blind</span><span><b class="mk" style="background:var(--c-na-bg);color:var(--c-na-ink)">–</b>No ATT&amp;CK analytic</span><span><b style="background:var(--panel);outline:2px solid var(--head)"></b>Your TTPs</span></div>
    <div class="sp"><label class="toggle"><input type="checkbox" id="onlySel" ${S.covOnlySel?'checked':''}> Only techniques in my TTP list</label><button class="btn sm" data-exp="covlayer">Copy coverage as Navigator layer</button></div></div>
    <div class="bd"><p class="hint" style="margin:0 0 10px">Parent techniques shown; the fraction is sub-techniques visible. <b>Visible</b> = at least one ATT&amp;CK analytic has every log source it cites in your SIEM. <b>Partial</b> = you have some of an analytic's sources.</p><div class="cov">${cols}</div></div></div>`;
 }
@@ -1283,8 +1294,8 @@ function aFinder(){
    <div class="bd fgrid">
     <div class="scnlist"><h5>Where was the AI system hit?</h5>${ASCN.map(s=>`<button class="scnbtn${aScn===s.k&&!aQ?' on':''}" data-ascn="${s.k}"><b>${esc(s.n)}</b><span>${esc(s.sub)}</span></button>`).join('')}
       <button class="scnbtn${!aScn&&!aQ&&!aTac?' on':''}" data-ascn=""><b>Browse by tactic</b><span>All ${ATAC.length} ATLAS tactics with a short explanation.</span></button></div>
-    <div><div class="row asearch"><input id="aq" value="${esc(aQ)}" placeholder="Search by keyword or AML code: jailbreak, poison, system prompt, API key, AML.T0051" autocomplete="off">
-      <select id="atac"><option value="">All tactics</option>${ATAC.map(t=>`<option value="${t.id}" ${aTac===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>${aQ||aTac||aScn?'<button class="btn sm" data-areset="1">Reset</button>':''}</div>
+    <div><div class="row asearch"><input id="aq" aria-label="Search ATLAS techniques" value="${esc(aQ)}" placeholder="Search by keyword or AML code: jailbreak, poison, system prompt, API key, AML.T0051" autocomplete="off">
+      <select id="atac" aria-label="ATLAS tactic"><option value="">All tactics</option>${ATAC.map(t=>`<option value="${t.id}" ${aTac===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>${aQ||aTac||aScn?'<button class="btn sm" data-areset="1">Reset</button>':''}</div>
       <div id="ares">${aResults()}</div></div>
    </div></div>`;
 }
@@ -1443,7 +1454,7 @@ function viewAssets(){
   const noSensor=A.subnets.filter(x=>!x.wire).length;
   h+=`<div class="kpis">
     <div class="kpi"><div class="l">Estimated endpoints</div><div class="v">${s.est_endpoints}</div><div class="d">hosts with telemetry + dark IPs</div>
-      <div class="bar"><i style="width:${pc(ag,est)}%;background:var(--ok)"></i><i style="width:${pc(fw,est)}%;background:#e7b55c"></i><i style="width:${pc(dk,est)}%;background:#e58a83"></i></div></div>
+      <div class="bar"><i style="width:${pc(ag,est)}%;background:var(--ok)"></i><i style="width:${pc(fw,est)}%;background:var(--bar-part)"></i><i style="width:${pc(dk,est)}%;background:var(--bar-blind)"></i></div></div>
     <div class="kpi"><div class="l">Agent</div><div class="v" style="color:var(--ok)">${ag}<small>${pc(ag,est)}%</small></div><div class="d">ships its own logs</div></div>
     <div class="kpi"><div class="l">Log-forwarded only</div><div class="v" style="color:var(--part)">${fw}<small>${pc(fw,est)}%</small></div><div class="d">WEF / syslog, no agent</div></div>
     <div class="kpi"><div class="l">Dark IPs</div><div class="v" style="color:var(--bad)">${dk}<small>${pc(dk,est)}%</small></div><div class="d">seen in logs, nothing reports from them</div></div>
@@ -1456,7 +1467,7 @@ function viewAssets(){
   const NET=new Set(['flow','vpcflow','nsmcontent','fw','dns','web','netdev']);
   const inSide=pcats.filter(k=>S.cats.includes(k)).length;
   const crow=k=>{const v=s.per_cat[k], net=NET.has(k), n=net?v.ips:v.hosts, d=net?s.ips:est, p=pc(n,d);
-    return `<div class="vg"><span class="gn">${esc(catN(k))} <span class="tag">${esc(k)}</span>${S.cats.includes(k)?' <span class="hint" style="margin:0;color:var(--ok)">✓ in sidebar</span>':''}</span><span class="cnt">${n} of ${d} ${net?'IPs':'endpoints'} · ${p}%</span><div class="gb"><i style="width:${p}%;background:${p>=80?'var(--ok)':p>=40?'#e7b55c':'#e58a83'}"></i></div></div>`;};
+    return `<div class="vg"><span class="gn">${esc(catN(k))} <span class="tag">${esc(k)}</span>${S.cats.includes(k)?' <span class="hint" style="margin:0;color:var(--ok)">✓ in sidebar</span>':''}</span><span class="cnt">${n} of ${d} ${net?'IPs':'endpoints'} · ${p}%</span><div class="gb"><i style="width:${p}%;background:${p>=80?'var(--ok)':p>=40?'var(--bar-part)':'var(--bar-blind)'}"></i></div></div>`;};
   h+=`<div class="two-as"><div class="card"><div class="hd"><h3>Telemetry by data source</h3><span class="sub">How much of the estate each source actually covers</span>
     <div class="sp"><button class="btn sm pri" data-as="apply">Use these in SIEM data sources</button></div></div><div class="bd">
     <p class="hint" style="margin:0 0 6px">Ticking a source in the sidebar treats it as present everywhere. These bars show how far each one actually reaches. Endpoint sources are counted against estimated endpoints, network sources against private IPs seen. ${inSide} of ${pcats.length} are ticked in the sidebar.</p>
@@ -1465,7 +1476,7 @@ function viewAssets(){
     </div></div>`;
   // subnets
   const srows=A.subnets.slice().sort((a,b)=>(b.unmanaged-a.unmanaged)||(b.ips-a.ips)).map(x=>`<tr class="${x.wire?'':'nows'}"><td class="mono">${esc(x.subnet)}</td><td class="num">${x.ips}</td>
-    <td><div class="sbar" title="agent ${x.managed} · forwarded ${x.forwarded} · dark ${x.unmanaged} · conflict ${x.conflict}"><i style="flex:${x.managed};background:var(--ok)"></i><i style="flex:${x.forwarded};background:#e7b55c"></i><i style="flex:${x.unmanaged};background:#e58a83"></i><i style="flex:${x.conflict};background:#c9ced7"></i></div><span class="cnt">${x.managed} / ${x.forwarded} / ${x.unmanaged}</span></td>
+    <td><div class="sbar" title="agent ${x.managed} · forwarded ${x.forwarded} · dark ${x.unmanaged} · conflict ${x.conflict}"><i style="flex:${x.managed};background:var(--ok)"></i><i style="flex:${x.forwarded};background:var(--bar-part)"></i><i style="flex:${x.unmanaged};background:var(--bar-blind)"></i><i style="flex:${x.conflict};background:var(--bar-na)"></i></div><span class="cnt">${x.managed} / ${x.forwarded} / ${x.unmanaged}</span></td>
     <td class="num">${x.wire?pc(x.wire,x.ips)+'%':'<b style="color:var(--bad)">none</b>'}</td><td style="font-size:11.5px">${x.sensors.map(esc).join(', ')||'—'}</td></tr>`).join('');
   h+=`<div class="card"><div class="hd"><h3>Subnets</h3><span class="sub">/${A.query.subnet_v4} roll-up, darkest first</span></div><div class="bd" style="max-height:520px;overflow:auto">
     <table class="atab"><thead><tr><th>Subnet</th><th class="num">IPs</th><th>Agent / fwd / dark</th><th class="num">On wire</th><th>Seen by</th></tr></thead><tbody>${srows}</tbody></table>
