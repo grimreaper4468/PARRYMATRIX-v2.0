@@ -284,3 +284,14 @@ def test_every_write_is_audited(app, alice, bound, world):
     for a in ("login", "case.bind", "snapshot.publish", "host.anchor", "host.status", "note.create", "step.create"):
         assert a in actions, a
     assert all(r["user"].startswith("Alice Analyst <") for r in rows)
+
+
+# ------------------------------------------------------------------------------------------- v2: Open map
+def test_map_status_says_whether_a_case_has_a_map(alice, bob, world):
+    r = alice.get(f"{API}/map-status")
+    assert r.status_code == 200 and r.json() == {"published": False, "publishedAt": None, "publishedBy": None,
+                                                 "bound": False, "mapUrl": f"/map?case={CASE}"}
+    assert alice.put(f"{API}/assetmap", json=lab_assetmap()).status_code == 200
+    j = bob.get(f"{API}/map-status").json()
+    assert j["published"] is True and j["publishedBy"] == "Alice Analyst" and j["publishedAt"]
+    assert alice.get("/api/cases/bad id/map-status").status_code == 400

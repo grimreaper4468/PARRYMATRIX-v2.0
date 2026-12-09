@@ -165,6 +165,11 @@ class Store:
         d["assetmap"] = json.loads(d.pop("assetmap_json"))
         return d
 
+    def snapshot_meta(self, pm_case_id: str) -> dict | None:
+        """When and by whom the latest map was published, without loading the map itself."""
+        r = self._q("SELECT published_at, published_by FROM snapshot WHERE pm_case_id=? ORDER BY id DESC LIMIT 1", [pm_case_id])
+        return dict(r[0]) if r else None
+
     def snapshot_count(self, pm_case_id: str) -> int:
         return self._q("SELECT COUNT(*) FROM snapshot WHERE pm_case_id=?", [pm_case_id])[0][0]
 

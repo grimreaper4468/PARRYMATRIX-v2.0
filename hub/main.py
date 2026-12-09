@@ -496,6 +496,13 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
         return JSONResponse(snap["assetmap"], headers={"X-Parry-Published-At": snap["published_at"],
                                                        "X-Parry-Published-By": snap["published_by"].encode("ascii", "replace").decode()})
 
+    @app.get("/api/cases/{case_id}/map-status")
+    async def map_status(case_id: str, s: Session = Depends(current_session)):
+        """Whether this case has a published map yet (PARRYMATRIX's Open map button asks before it opens or publishes)."""
+        meta = hub.store.snapshot_meta(check_case(case_id))
+        return {"published": bool(meta), "publishedAt": meta and meta["published_at"], "publishedBy": meta and meta["published_by"],
+                "bound": bool(hub.store.get_binding(case_id)), "mapUrl": f"/map?case={case_id}"}
+
     # ---------------------------------------------------------------------------- host intel
     @app.get("/api/cases/{case_id}/hosts/{node_id:path}/intel")
     async def intel(case_id: str, node_id: str, refresh: bool = False, s: Session = Depends(current_session)):
