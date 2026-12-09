@@ -60,8 +60,17 @@
         "type": "object",
         "required": ["id", "type"],
         "properties": {
-          "id": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^(subnet|host|ip|sensor):" },
-          "type": { "enum": ["subnet", "host", "ip", "sensor"] },
+          "id": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^(subnet|host|ip|sensor|ext):" },
+          "type": { "enum": ["subnet", "host", "ip", "sensor", "external"] },
+          "manual": {
+            "description": "Optional. true for a node an analyst added by hand on the map (a host the logs do not show, or an external IP / domain). PARRYMATRIX never writes it; the hub layers these nodes over the published map and the map viewer includes them in its own export.",
+            "type": "boolean"
+          },
+          "note": { "description": "Optional, manual nodes: why the analyst added it.", "type": ["string", "null"], "maxLength": 2000 },
+          "addedBy": { "type": ["string", "null"] },
+          "addedAt": { "type": ["string", "null"] },
+          "value": { "description": "External nodes: the IP address or domain.", "type": ["string", "null"] },
+          "kind": { "description": "External nodes: the OpenCTI observable type.", "enum": ["IPv4-Addr", "IPv6-Addr", "Domain-Name", null] },
           "label": { "type": ["string", "null"] },
           "names": { "type": "array", "items": { "type": "string" } },
           "ips": { "type": "array", "items": { "type": "string" } },

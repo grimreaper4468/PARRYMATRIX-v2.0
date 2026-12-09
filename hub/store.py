@@ -1,7 +1,7 @@
 """SQLite storage for the hub (one file per profile: <data>/profiles/<profile>/hub.db).
 
-The hub stores only what OpenCTI does not: case bindings, published asset-map snapshots,
-confirmed host -> System aliases, pinned layouts, a short-lived cache, and the audit log.
+The hub stores only what OpenCTI does not: case bindings, published asset-map snapshots, the hosts analysts
+added to a map by hand, confirmed host -> System aliases, pinned layouts, a short-lived cache, and the audit log.
 OpenCTI tokens are never written here.
 """
 from __future__ import annotations
@@ -62,6 +62,18 @@ MIGRATIONS: list[str] = [
     CREATE INDEX audit_target ON audit(target);
     CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
     CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+    """,
+    # 2 (v2): hosts and external addresses analysts add by hand, layered over whichever snapshot is the latest
+    """
+    CREATE TABLE manual_node(
+        pm_case_id TEXT NOT NULL,
+        node_id TEXT NOT NULL,
+        node_json TEXT NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_by TEXT,
+        updated_at TEXT,
+        PRIMARY KEY(pm_case_id, node_id));
     """,
 ]
 
@@ -173,6 +185,24 @@ class Store:
     def snapshot_count(self, pm_case_id: str) -> int:
         return self._q("SELECT COUNT(*) FROM snapshot WHERE pm_case_id=?", [pm_case_id])[0][0]
 
+    # ------------------------------------------------------------ manual nodes (kept across publishes)
+    def manual_nodes(self, pm_case_id: str) -> list[dict]:
+        return [json.loads(r["node_json"]) for r in
+                self._q("SELECT node_json FROM manual_node WHERE pm_case_id=? ORDER BY created_at, node_id", [pm_case_id])]
+
+    def get_manual(self, pm_case_id: str, node_id: str) -> dict | None:
+        r = self._q("SELECT node_json FROM manual_node WHERE pm_case_id=? AND node_id=?", [pm_case_id, node_id])
+        return json.loads(r[0]["node_json"]) if r else None
+
+    def put_manual(self, pm_case_id: str, node: dict, user: str) -> None:
+        ts = now_iso()
+        self._x("""INSERT INTO manual_node(pm_case_id, node_id, node_json, created_by, created_at) VALUES(?,?,?,?,?)
+                   ON CONFLICT(pm_case_id, node_id) DO UPDATE SET node_json=excluded.node_json, updated_by=excluded.created_by,
+                   updated_at=excluded.created_at""", [pm_case_id, node["id"], json.dumps(node, separators=(",", ":")), user, ts])
+
+    def delete_manual(self, pm_case_id: str, node_id: str) -> int:
+        return self._x("DELETE FROM manual_node WHERE pm_case_id=? AND node_id=?", [pm_case_id, node_id])
+
     # ------------------------------------------------------------ aliases
     def get_alias(self, pm_case_id: str, node_id: str) -> dict | None:
         r = self._q("SELECT * FROM alias WHERE pm_case_id=? AND node_id=?", [pm_case_id, node_id])
@@ -242,12 +272,13 @@ class Store:
 
     # ------------------------------------------------------------ purge
     def purge_case(self, pm_case_id: str) -> dict:
-        """Delete a case's snapshots, layouts, aliases and cache. Binding and audit stay (engagement record)."""
+        """Delete a case's snapshots, manual nodes, layouts, aliases and cache. Binding and audit stay (engagement record)."""
         with self._lock:
             n = {
                 "snapshots": self.db.execute("DELETE FROM snapshot WHERE pm_case_id=?", [pm_case_id]).rowcount,
                 "layouts": self.db.execute("DELETE FROM layout WHERE pm_case_id=?", [pm_case_id]).rowcount,
                 "aliases": self.db.execute("DELETE FROM alias WHERE pm_case_id=?", [pm_case_id]).rowcount,
+                "manual nodes": self.db.execute("DELETE FROM manual_node WHERE pm_case_id=?", [pm_case_id]).rowcount,
             }
         n["cache"] = self.cache_drop_prefix(f"{pm_case_id}|")
         return n

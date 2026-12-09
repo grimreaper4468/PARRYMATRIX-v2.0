@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 
 EVENT_TYPES = {"step.created", "step.updated", "step.deleted", "host.linked", "host.status", "note.created",
-               "note.attached", "snapshot.published", "presence", "hello"}
+               "note.attached", "snapshot.published", "manual.created", "manual.updated", "manual.deleted", "presence", "hello"}
 QUEUE_MAX = 200
 
 

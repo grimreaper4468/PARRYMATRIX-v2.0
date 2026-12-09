@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from . import chains as ch
+from . import manual as mn
 from .auth import COOKIE, Session, SessionStore, client_addr, cookie_kwargs, csrf_problem, current_session, optional_session
 from .config import Settings, es_settings, octi_verify, secure_mkdir
 from .discovery import DiscoveryError, discover
@@ -31,10 +32,12 @@ from .octi import (IR_STATUSES, MissingLabels, OctiClient, OctiError, OctiUnavai
 from .resolve import CaseData, anchor_name, load_case, node_index, node_terms, other_customer, resolve
 from .security import AddressAllowlist, PageCache, SecurityHeaders
 from .store import Store
+from .store import now_iso as store_now
 
 CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,39}$")
-VIEWS = {"overview", "subnets", "logflow", "keyterrain"}
+# pinned layouts: the four views, plus one per drill-down level of the overview (a cluster, a subnet, a chain)
+VIEW_RE = re.compile(r"^(overview|subnets|logflow|keyterrain|(cluster|subnet|chain):[A-Za-z0-9._ -]{1,80})$")
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -185,6 +188,16 @@ class StepPatch(BaseModel):
     noteId: str | None = Field(None, max_length=200)
 
 
+class ManualReq(BaseModel):
+    kind: str | None = Field(None, max_length=20)             # host | external (fixed once created)
+    name: str = Field("", max_length=253)
+    ips: list[str] = Field(default_factory=list, max_length=16)
+    value: str | None = Field(None, max_length=253)          # external: the IP address or domain
+    subnet: str | None = Field(None, max_length=64)          # CIDR; worked out from the first IP when empty
+    os: str = Field("", max_length=120)
+    note: str = Field("", max_length=2000)
+
+
 class LayoutReq(BaseModel):
     positions: dict[str, dict[str, float]]
 
@@ -236,6 +249,10 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
         extra = {"labels": e.values} if isinstance(e, MissingLabels) else {}
         return JSONResponse({"detail": e.message, "code": e.code or type(e).__name__, **extra}, status_code=e.status)
 
+    @app.exception_handler(mn.ManualError)
+    async def _manual_error(request, e: mn.ManualError):
+        return JSONResponse({"detail": e.detail, "code": e.code, **e.extra}, status_code=e.status)
+
     @app.exception_handler(ch.StepError)
     async def _step_error(request, e: ch.StepError):
         return JSONResponse({"detail": str(e), "code": "BAD_STEP"}, status_code=400)
@@ -253,8 +270,15 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
                            "UNBOUND")
         return b
 
+    def layered(cid: str) -> dict | None:
+        """The latest published snapshot with the case's manual nodes laid over it (what every route calls the map)."""
+        snap = hub.store.latest_snapshot(cid)
+        if snap:
+            snap["assetmap"] = mn.layer(snap["assetmap"], hub.store.manual_nodes(cid))
+        return snap
+
     def need_snapshot(cid: str) -> dict:
-        snap = hub.store.latest_snapshot(check_case(cid))
+        snap = layered(check_case(cid))
         if not snap:
             raise ApiError(404, "No asset map has been published for this case. Use Publish to map in PARRYMATRIX.", "NO_SNAPSHOT")
         return snap
@@ -262,6 +286,9 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
     def find_node(snap: dict, node_id: str, kinds=("host", "ip")) -> dict:
         for n in snap["assetmap"].get("nodes") or []:
             if n.get("id") == node_id:
+                if n.get("type") == "external" and "external" not in kinds:
+                    raise ApiError(400, f"{n.get('value')} is an external address: in OpenCTI it is an observable, which carries "
+                                   "no System, IR status or opnotes.", "BAD_NODE")
                 if n.get("type") not in kinds:
                     raise ApiError(400, f"{node_id} is a {n.get('type')}; only hosts and IPs link to OpenCTI.", "BAD_NODE")
                 return n
@@ -503,16 +530,67 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
         return {"published": bool(meta), "publishedAt": meta and meta["published_at"], "publishedBy": meta and meta["published_by"],
                 "bound": bool(hub.store.get_binding(case_id)), "mapUrl": f"/map?case={case_id}"}
 
+    # ---------------------------------------------------------------------------- manual nodes (v2)
+    @app.get("/api/cases/{case_id}/manual-nodes")
+    async def manual_list(case_id: str, s: Session = Depends(current_session)):
+        """What analysts added to this case's map by hand. `superseded` are entries a later publish made redundant."""
+        rows = hub.store.manual_nodes(check_case(case_id))
+        snap = hub.store.latest_snapshot(case_id)
+        ids = {n.get("id") for n in (snap or {}).get("assetmap", {}).get("nodes") or []}
+        return {"nodes": rows, "superseded": [r["id"] for r in rows if r["id"] in ids]}
+
+    def manual_saved(s: Session, case_id: str, node: dict, action: str) -> dict:
+        hub.store.put_manual(case_id, node, s.name)
+        hub.invalidate(case_id)
+        hub.audit(s, f"manual.{action}", f"{case_id}:{node['id']}",
+                  {k: node.get(k) for k in ("type", "label", "ips", "ip", "value", "subnet", "os", "note") if node.get(k)})
+        hub.events.publish(case_id, f"manual.{action}d", {"node": node["id"], "label": node.get("label")}, by=s.name)
+        return {"ok": True, "node": node}
+
+    @app.post("/api/cases/{case_id}/manual-nodes", status_code=201)
+    async def manual_add(case_id: str, body: ManualReq, s: Session = Depends(current_session)):
+        snap = need_snapshot(case_id)
+        node = mn.build(body.model_dump(), snap["assetmap"], s.name, store_now())
+        if hub.store.get_manual(case_id, node["id"]):
+            raise ApiError(409, f"{node['label']} was already added to this map.", "EXISTS", node=node["id"])
+        return manual_saved(s, case_id, node, "create")
+
+    @app.put("/api/cases/{case_id}/manual-nodes/{node_id:path}")
+    async def manual_edit(case_id: str, node_id: str, body: ManualReq, s: Session = Depends(current_session)):
+        check_case(case_id)
+        old = hub.store.get_manual(case_id, node_id)
+        if not old:
+            raise ApiError(404, f"{node_id} is not a manual node of this case.", "NO_NODE")
+        snap = hub.store.latest_snapshot(case_id) or {"assetmap": {"nodes": [], "edges": []}}
+        others = [m for m in hub.store.manual_nodes(case_id) if m["id"] != node_id]
+        node = mn.build(body.model_dump(), mn.layer(snap["assetmap"], others), s.name, store_now(), existing=old)
+        return manual_saved(s, case_id, node, "update")
+
+    @app.delete("/api/cases/{case_id}/manual-nodes/{node_id:path}")
+    async def manual_remove(case_id: str, node_id: str, s: Session = Depends(current_session)):
+        """Takes the node off the map. Nothing is deleted in OpenCTI: a System or observable made for it stays there."""
+        check_case(case_id)
+        old = hub.store.get_manual(case_id, node_id)
+        if not old or not hub.store.delete_manual(case_id, node_id):
+            raise ApiError(404, f"{node_id} is not a manual node of this case.", "NO_NODE")
+        hub.store.delete_alias(case_id, node_id)      # the hub's own pointer; the OpenCTI object is untouched
+        hub.invalidate(case_id)
+        hub.audit(s, "manual.delete", f"{case_id}:{node_id}", {"label": old.get("label"), "type": old.get("type")})
+        hub.events.publish(case_id, "manual.deleted", {"node": node_id, "label": old.get("label")}, by=s.name)
+        return {"ok": True}
+
     # ---------------------------------------------------------------------------- host intel
     @app.get("/api/cases/{case_id}/hosts/{node_id:path}/intel")
     async def intel(case_id: str, node_id: str, refresh: bool = False, s: Session = Depends(current_session)):
         b = need_binding(case_id)
         snap = need_snapshot(case_id)
-        node = find_node(snap, node_id)
+        node = find_node(snap, node_id, ("host", "ip", "external"))
         octi = hub.need_octi()
         t0 = time.perf_counter()
         try:
             case = await case_data(s, case_id, b, fresh=refresh)
+            if node["type"] == "external":
+                return {**await external_intel(s, case_id, b, snap, node, case), "tookMs": round((time.perf_counter() - t0) * 1000)}
             res = await resolve(octi, hub.store, s, case_id, b, node, case)
             out = {"node": node_id, "status": res["status"], "binding": binding_view(b), "resolution": res}
             if res["status"] == "linked":
@@ -549,10 +627,40 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
                                                            "url": octi.link(system["id"])}}
         raise ApiError(400, f"A host links to a System (or a Hostname / IP to anchor), not a {obj.get('entity_type')}.", "BAD_TARGET")
 
+    def external_obs(case: CaseData, node: dict) -> dict | None:
+        want = str(node.get("value") or "").lower()
+        return next((o for o in case.observables.values() if o.get("entity_type") in ch.EXTERNAL_TYPES
+                     and str(o.get("observable_value") or "").lower() == want), None)
+
+    async def external_intel(s: Session, cid: str, b: dict, snap: dict, node: dict, case: CaseData) -> dict:
+        """An external address is an observable, not a System: whether it is in the case yet, and the chain steps on it."""
+        octi = hub.need_octi()
+        obs = external_obs(case, node)
+        out = {"node": node["id"], "external": True, "status": "linked" if obs else "none", "binding": binding_view(b),
+               "resolution": {"observableType": node.get("kind")}}
+        if obs:
+            node_of = await node_index(hub.store, cid, b["customer"], case, snap["assetmap"].get("nodes"))
+            steps = [st for st in (ch.rel_to_step(r, node_of, octi.link) for r in case.rels
+                                   if obs["id"] in ((r.get("from") or {}).get("id"), (r.get("to") or {}).get("id"))) if st]
+            out["resolution"]["observable"] = {"id": obs["id"], "type": obs.get("entity_type"),
+                                               "value": obs.get("observable_value"), "url": octi.link(obs["id"])}
+            out["intel"] = {"chainSteps": ch.order(steps), "counts": {"chainSteps": len(steps)}}
+        return out
+
     @app.post("/api/cases/{case_id}/hosts/{node_id:path}/anchor")
     async def anchor_route(case_id: str, node_id: str, s: Session = Depends(current_session)):
         b, snap = need_binding(case_id), need_snapshot(case_id)
-        node = find_node(snap, node_id)
+        node = find_node(snap, node_id, ("host", "ip", "external"))
+        if node["type"] == "external":      # conventions: attacker infrastructure is an observable in the case
+            octi = hub.need_octi()
+            obs = await octi.observable_add(s.token, node["kind"], node["value"])
+            if not obs.get("id"):
+                raise ApiError(502, "OpenCTI did not return the new observable.", "NO_OBSERVABLE")
+            await octi.container_add(s.token, b["octi_case_id"], [obs["id"]])
+            hub.invalidate(case_id)
+            hub.audit(s, "external.anchor", f"{case_id}:{node_id}", {"observable": obs["id"], "type": node["kind"], "value": node["value"]})
+            hub.events.publish(case_id, "host.linked", {"node": node_id, "octiId": obs["id"], "created": True}, by=s.name)
+            return {"ok": True, "observable": {"id": obs["id"], "type": node["kind"], "value": node["value"], "url": octi.link(obs["id"])}}
         system = await anchor(s, case_id, b, node)
         return {"ok": True, "system": {"id": system["id"], "name": system.get("name"), "url": hub.need_octi().link(system["id"])}}
 
@@ -584,7 +692,7 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
     async def statuses(case_id: str, refresh: bool = False, s: Session = Depends(current_session)):
         """IR status of every map node whose System is in the case (node rings and the ir: filter)."""
         b = need_binding(case_id)
-        snap = hub.store.latest_snapshot(case_id)
+        snap = layered(case_id)
         try:
             case = await case_data(s, case_id, b, fresh=refresh)
         except OctiUnavailable as e:
@@ -662,7 +770,7 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
     @app.get("/api/cases/{case_id}/chains")
     async def get_chains(case_id: str, refresh: bool = False, s: Session = Depends(current_session)):
         b = need_binding(case_id)
-        snap = hub.store.latest_snapshot(case_id)
+        snap = layered(case_id)
         try:
             case = await case_data(s, case_id, b, fresh=refresh)
         except OctiUnavailable as e:
@@ -751,7 +859,7 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
     @app.patch("/api/cases/{case_id}/chains/steps/{rel_id}")
     async def edit_step(case_id: str, rel_id: str, body: StepPatch, s: Session = Depends(current_session)):
         b = need_binding(case_id)
-        snap = hub.store.latest_snapshot(case_id)
+        snap = layered(case_id)
         octi = hub.need_octi()
         rel, case = await step_in_case(s, case_id, b, rel_id)
         given = body.model_fields_set
@@ -817,7 +925,7 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
     # ---------------------------------------------------------------------------- layouts
     @app.get("/api/cases/{case_id}/layout/{view}")
     async def get_layout(case_id: str, view: str, s: Session = Depends(current_session)):
-        if view not in VIEWS:
+        if not VIEW_RE.match(view):
             raise ApiError(400, "Unknown view.", "BAD_VIEW")
         lay = hub.store.get_layout(check_case(case_id), view)
         return {"view": view, "positions": lay["positions"] if lay else {}, "updatedBy": lay and lay["updated_by"],
@@ -825,7 +933,7 @@ def create_app(settings: Settings, *, octi_transport=None, llm_transport=None) -
 
     @app.put("/api/cases/{case_id}/layout/{view}")
     async def put_layout(case_id: str, view: str, body: LayoutReq, s: Session = Depends(current_session)):
-        if view not in VIEWS:
+        if not VIEW_RE.match(view):
             raise ApiError(400, "Unknown view.", "BAD_VIEW")
         if len(body.positions) > 50_000:
             raise ApiError(413, "Too many pinned nodes.", "TOO_LARGE")

@@ -6,7 +6,7 @@
     parry serve --share         binds the LAN address, prints URL + certificate fingerprint for teammates;
                                 turns sharing off by itself when the network changes
     parry doctor                Elastic / OpenCTI reachability and TLS, disk encryption, model server and tier
-    parry purge-case <id>       delete a case's snapshots, layouts, aliases and cache
+    parry purge-case <id>       delete a case's snapshots, manual nodes, layouts, aliases and cache
     parry labels                pre-create the convention labels in OpenCTI (needs a token that may create labels)
     parry audit [--case <id>]   print the hub's audit log
 
@@ -321,7 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-save", action="store_true", help="don't record the model tier in the profile")
     p.set_defaults(fn=cmd_doctor)
 
-    p = sub.add_parser("purge-case", help="delete a case's snapshots, layouts, aliases and cache")
+    p = sub.add_parser("purge-case", help="delete a case's snapshots, manual nodes, layouts, aliases and cache")
     p.add_argument("case_id")
     p.set_defaults(fn=cmd_purge)
 

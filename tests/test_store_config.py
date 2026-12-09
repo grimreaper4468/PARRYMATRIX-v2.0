@@ -20,8 +20,28 @@ def test_migrations_idempotent(tmp_path):
     v = a.migrate()
     a.close()
     b = Store(tmp_path / "x.db")
-    assert b.migrate() == v == 1
+    assert b.migrate() == v == 2
     b.close()
+
+
+def test_v1_database_gains_the_manual_node_table(tmp_path):
+    """A hub.db written by v1 (schema 1) is migrated in place: its data stays, manual nodes become possible."""
+    import sqlite3
+
+    from hub.store import MIGRATIONS
+    p = tmp_path / "v1.db"
+    db = sqlite3.connect(p)
+    db.executescript(MIGRATIONS[0] + "PRAGMA user_version=1;")
+    db.execute("INSERT INTO case_binding VALUES('c1','octi','Case','acme','alice','2026-12-01T00:00:00.000Z')")
+    db.commit()
+    db.close()
+    s = Store(p)
+    assert s.get_binding("c1")["customer"] == "acme" and s.manual_nodes("c1") == []
+    s.put_manual("c1", {"id": "ext:evil.example", "type": "external", "manual": True}, "alice")
+    s.put_manual("c1", {"id": "ext:evil.example", "type": "external", "manual": True, "note": "edited"}, "bob")
+    assert s.get_manual("c1", "ext:evil.example")["note"] == "edited" and len(s.manual_nodes("c1")) == 1
+    assert s.delete_manual("c1", "ext:evil.example") == 1 and s.get_manual("c1", "ext:evil.example") is None
+    s.close()
 
 
 def test_snapshots_keep_last_five(st):
@@ -57,8 +77,11 @@ def test_purge_case(st):
     st.set_alias("c1", "host:dc01", "s1", "auto", "alice")
     st.set_layout("c1", "subnets", {"host:dc01": {"x": 1, "y": 2}}, "alice")
     st.cache_set("c1|octi|u|case", {}, 60)
+    st.put_manual("c1", {"id": "host:lab9", "type": "host", "manual": True}, "alice")
+    st.put_manual("c2", {"id": "host:other", "type": "host", "manual": True}, "alice")
     n = st.purge_case("c1")
-    assert n == {"snapshots": 1, "layouts": 1, "aliases": 1, "cache": 1}
+    assert n == {"snapshots": 1, "layouts": 1, "aliases": 1, "manual nodes": 1, "cache": 1}
+    assert st.manual_nodes("c1") == [] and [m["id"] for m in st.manual_nodes("c2")] == ["host:other"]
     assert st.get_binding("c1")                           # binding and audit are the engagement record
 
 
