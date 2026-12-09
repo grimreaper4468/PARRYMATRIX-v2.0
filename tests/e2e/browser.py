@@ -88,12 +88,18 @@ class Page:
 
     def click_node(self, node_id: str):
         self.wait("id => !!window.parryMap.nodePoint(id)", node_id)
+        on_screen = """id => { const p = window.parryMap.nodePoint(id), r = document.querySelector('#cy').getBoundingClientRect();
+            return p.x > r.left + 4 && p.x < r.right - 4 && p.y > r.top + 4 && p.y < r.bottom - 4; }"""
+        if not self.js(on_screen, node_id):       # zoomed in on something else: Fit brings the whole level back
+            self.pg.click("#zFit")
         p = self.js("id => window.parryMap.nodePoint(id)", node_id)
         self.pg.mouse.click(p["x"], p["y"])
 
     def intel(self, node_id: str, label: str) -> str:
         """Click a node, wait for its Intel tab to settle, return the tab's text."""
         self.click_node(node_id)
+        if not self.pg.is_visible("#intel"):          # the panel stays on whichever tab the analyst used last
+            self.pg.click("#tI")
         self.wait("n => (document.querySelector('#intel h2')?.textContent||'').includes(n) && "
                   "/Linked|Possible matches|Not in OpenCTI|Error/.test(document.querySelector('#intel .ihead')?.textContent||'') && "
                   "!/refreshing/.test(document.querySelector('#intel .ihead')?.textContent||'')", label)

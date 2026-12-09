@@ -447,7 +447,7 @@ function hubStyles(c){if(!HUB.on)return [];return [
     'text-outline-width':0,'min-zoomed-font-size':0}},
   {selector:'edge.step.agg',style:{width:5}},
   {selector:'edge.step.loop',style:{'curve-style':'bezier','loop-direction':'-45deg','loop-sweep':'-60deg','control-point-step-size':70}},
-  {selector:'node.ext',style:{shape:'star',width:28,height:28,'background-color':c.ext,label:'data(label)','font-size':10,'font-weight':600}},
+  {selector:'node.ext',style:{shape:'pentagon',width:26,height:26,'background-color':c.ext,label:'data(label)','font-size':10,'font-weight':600}},
   {selector:'node.extany',style:{shape:'round-rectangle',width:30,height:30,'background-color':c.red,'border-width':3,'border-style':'dashed','border-color':c.ink}},
   {selector:'node.src',style:{'underlay-color':c.red,'underlay-padding':12,'underlay-opacity':.55}},
   {selector:'edge.step.stepsel',style:{width:7}},
@@ -480,7 +480,9 @@ function drawChains(){
     const steps=st.view==='chain'?HUB.steps.filter(s=>s.chain===st.chain):HUB.steps;
     const bb=cy.elements().boundingBox(),pk=pinKey(),pins=(pk&&HUB.pins[pk]||{}).positions||{};let slot=0;
     const x0=isFinite(bb.x2)?bb.x2+170:0,y0=isFinite(bb.y1)?bb.y1+30:0;
-    const place=id=>old[id]||pins[id]||{x:x0,y:y0+(slot++)*96};
+    const taken=[],place=id=>{let q=old[id]||pins[id];
+      while(!q||taken.some(t=>Math.abs(t.x-q.x)<40&&Math.abs(t.y-q.y)<60))q={x:x0,y:y0+(slot++)*96};   // never two on the same spot
+      taken.push(q);return q};
     // external addresses: those the drawn steps use, plus (while drawing) the quick External node and every kept address
     const exts=new Set();
     const near=s=>[s.source,s.target].some(e=>!e.external&&rep(e.nodeId));
